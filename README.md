@@ -29,9 +29,11 @@ Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di hal
 
 - **Tahun**: otomatis tahun ini. **Bulan**: kosongkan untuk semua bulan, atau isi `3` atau `1-3`.
   Tekan **Enter** di kolom Tahun atau Bulan untuk langsung mengunduh Excel halaman itu (bukan PDF).
-- Halaman Faktur Keluaran / Masukan → **Faktur … → Excel (per bulan)** atau **Faktur … PDF → ZIP**.
-- Halaman Buku Besar / Neraca → **Buku Besar → Excel (per bulan)**.
-- Halaman Bukti Potong Saya → **Bukti Potong (semua jenis) → Excel** atau **Bukti Potong PDF → ZIP**.
+- Di setiap halaman ada tombol **Unduh Excel** (rekap) dan, untuk faktur dan bukti potong,
+  **Unduh PDF (ZIP)**:
+  - Faktur Keluaran / Masukan: rekap per masa pajak, dan PDF semua faktur.
+  - Buku Besar / Neraca: rekap per bulan posting.
+  - Bukti Potong Saya: rekap semua jenis, dan PDF semua bukti potong.
 - Untuk PDF (faktur maupun bukti potong): pilih dulu PDF yang sudah Anda punya (atau ZIP lama) agar
   hanya yang belum ada yang diunduh. Yang dikenali hanya file yang dulu disimpan alat ini (namanya
   diawali nomor dokumen).

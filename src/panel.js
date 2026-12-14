@@ -15,11 +15,11 @@
 
   // The same gold download arrow as the toolbar icon (icons/*.png), drawn on a 16-unit grid.
   // Built with createElementNS: no innerHTML, so the page's Trusted Types policy cannot block it.
-  function arrowIcon(px) {
+  function arrowIcon(px, color) {
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('width', px); svg.setAttribute('height', px); svg.setAttribute('viewBox', '0 0 16 16');
     [['rect', { x: 7.05, y: 3, width: 1.9, height: 5.6 }], ['polygon', { points: '4.4,7.4 11.6,7.4 8,11.2' }], ['rect', { x: 3.4, y: 12.2, width: 9.2, height: 1.9 }]]
-      .forEach(([tag, at]) => { const e = document.createElementNS(NS, tag); e.setAttribute('fill', GOLD); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); });
+      .forEach(([tag, at]) => { const e = document.createElementNS(NS, tag); e.setAttribute('fill', color || GOLD); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); });
     return svg;
   }
 
@@ -52,9 +52,14 @@
     finally { if (!allowWhileBusy) ui.busy = false; }
   }
   // The first button of a page is its Excel tool; Enter in Tahun/Bulan runs it (never a PDF download).
-  const toolButton = (label, fn, color) => {
-    const b = el('button', BTN + 'background:' + (color || NAVY) + ';color:' + (color ? '#000' : '#fff'), label);
-    b.onclick = () => run(label, fn);
+  // A download button: arrow icon, a bold action ("Unduh Excel") and one line on what is inside.
+  const toolButton = (label, sub, fn, color) => {
+    const gold = color === GOLD;
+    const b = el('button', BTN + 'display:flex;align-items:center;gap:10px;padding:9px 12px;background:' + (gold ? GOLD : NAVY) + ';color:' + (gold ? '#000' : '#fff'));
+    const text = el('span', 'display:flex;flex-direction:column;gap:1px');
+    text.append(el('span', 'font-size:14px;font-weight:700', label), el('span', 'font-size:11px;font-weight:400;opacity:.85', sub));
+    b.append(arrowIcon(20, gold ? NAVY : GOLD), text);
+    b.onclick = () => run(label + ' (' + sub + ')', fn);
     if (!ui.primary) { ui.primary = b; b.title = 'Atau tekan Enter di kolom Tahun / Bulan'; }
     return b;
   };
@@ -86,9 +91,10 @@
       ui.have[kind] = S;
       info.textContent = S.size + ' ' + WHAT[kind] + ' akan dilewati.' + (unknown ? ' ' + unknown + ' PDF tidak dikenali nomornya (hanya nama file dari alat ini yang dikenali), jadi tetap akan diunduh.' : '');
     };
-    box.append(el('div', '', 'Lewati PDF yang sudah saya punya (opsional):'), inp, info);
+    box.append(el('div', '', 'Opsional: lewati PDF yang sudah Anda punya'), inp, info);
     return box;
   }
+  const section = (title) => el('div', 'margin-top:14px;padding-top:8px;border-top:1px solid #e3e5ee;font-size:11px;font-weight:700;letter-spacing:.04em;color:#667', title);
 
   function refresh() {
     if (!ui.ready) return;
@@ -97,10 +103,13 @@
     U.templateKeys().forEach(k => { if (!keys.includes(k)) keys.push(k); });
     ui.pageLine.textContent = keys.length ? keys.map(k => PAGES[k].title).join(' + ') : 'Belum ada alat untuk halaman ini';
     ui.tools.textContent = ''; ui.primary = null;
-    if (keys.includes('pk')) ui.tools.append(toolButton('Faktur Keluaran \u2192 Excel (per bulan)', () => U.toolFaktur('pk')), pdfSkipBox('pk'), toolButton('Faktur Keluaran PDF \u2192 ZIP', () => U.toolFakturPdf('pk'), GOLD));
-    if (keys.includes('pm')) ui.tools.append(toolButton('Faktur Masukan \u2192 Excel (per bulan)', () => U.toolFaktur('pm')), pdfSkipBox('pm'), toolButton('Faktur Masukan PDF \u2192 ZIP', () => U.toolFakturPdf('pm'), GOLD));
-    if (keys.includes('gl')) ui.tools.append(toolButton('Buku Besar \u2192 Excel (per bulan)', U.toolBukuBesar));
-    if (keys.includes('bp')) ui.tools.append(toolButton('Bukti Potong (semua jenis) \u2192 Excel', U.toolBuktiPotongXlsx), pdfSkipBox('bp'), toolButton('Bukti Potong PDF \u2192 ZIP', U.toolBuktiPotongPdf, GOLD));
+    if (keys.includes('pk')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Keluaran, per masa pajak', () => U.toolFaktur('pk')),
+      section('PDF FAKTUR KELUARAN'), pdfSkipBox('pk'), toolButton('Unduh PDF (ZIP)', 'Semua PDF Faktur Keluaran', () => U.toolFakturPdf('pk'), GOLD));
+    if (keys.includes('pm')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Masukan, per masa pajak', () => U.toolFaktur('pm')),
+      section('PDF FAKTUR MASUKAN'), pdfSkipBox('pm'), toolButton('Unduh PDF (ZIP)', 'Semua PDF Faktur Masukan', () => U.toolFakturPdf('pm'), GOLD));
+    if (keys.includes('gl')) ui.tools.append(toolButton('Unduh Excel', 'Buku Besar, per bulan posting', U.toolBukuBesar));
+    if (keys.includes('bp')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Bukti Potong, semua jenis', U.toolBuktiPotongXlsx),
+      section('PDF BUKTI POTONG'), pdfSkipBox('bp'), toolButton('Unduh PDF (ZIP)', 'Semua PDF Bukti Potong', U.toolBuktiPotongPdf, GOLD));
     if (!keys.length) ui.tools.append(el('div', 'font-size:12px;color:#555', 'Buka halaman Faktur Keluaran/Masukan, Buku Besar, atau Bukti Potong Saya.'));
   }
 
