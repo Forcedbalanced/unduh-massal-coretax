@@ -1,0 +1,8 @@
+# Never commit Coretax data: captures, exports, downloaded PDFs.
+coretax_capture_*.txt
+*.csv
+*.xlsx
+*.zip
+*.pdf
+.DS_Store
+node_modules/
