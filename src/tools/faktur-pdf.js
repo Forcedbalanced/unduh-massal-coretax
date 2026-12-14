@@ -16,7 +16,7 @@
     const missing = NEEDED.concat([pk ? 'SellerTaxpayerAggregateIdentifier' : 'BuyerTaxpayerAggregateIdentifier']).filter(k => !(k in L.all[0]));
     if (missing.length) throw new U.BreakError('Kolom untuk mengunduh PDF hilang dari balasan Coretax: ' + missing.join(', ') + '.', { step: L.jenis + ' PDF', missing: missing });
 
-    const lawanTin = pk ? 'BuyerTIN' : 'SellerTIN', lawanName = pk ? 'BuyerTaxpayerName' : 'SellerTaxpayerName';
+    const lawanTin = pk ? 'BuyerTIN' : 'SellerTIN', lawanName = pk ? 'BuyerTaxpayerNameClear' : 'SellerTaxpayerName'; // BuyerTaxpayerName is masked
     const cells = o => [p2(U.fakturMonth(o)) + '-' + y, o.TaxInvoiceNumber, String(o.TaxInvoiceDate || '').slice(0, 10), o[lawanTin], o[lawanName], o.OtherTaxBase, o.VAT, o.TaxInvoiceStatus];
     const isHave = o => have.has(String(o.TaxInvoiceNumber));
     const skipped = L.all.filter(isHave), todo = L.all.filter(o => !isHave(o));

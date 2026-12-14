@@ -88,7 +88,7 @@ const PDF = Buffer.from('%PDF-1.4 fake').toString('base64');
 const zipNames = async (U, blob) => [...U.zipNamesFromBytes(new Uint8Array(await blob.arrayBuffer()))];
 const fk = (n, m, extra) => Object.assign({ RecordId: 'r' + n, AggregateIdentifier: 'a' + n, DocumentFormAggregateIdentifier: 'd' + n, TaxInvoiceNumber: '0400250000000000' + n,
   TaxInvoiceDate: '2025-0' + m + '-05T00:00:00+07:00', TaxInvoicePeriod: 'TD.0070' + m, LastUpdatedDate: '2025-0' + m + '-06T10:11:12+07:00', TaxInvoiceStatus: 'APPROVED',
-  SellerTaxpayerAggregateIdentifier: 'seller', BuyerTaxpayerAggregateIdentifier: 'buyer', SellerTIN: '0123456789012345', SellerTaxpayerName: 'PT KITA', BuyerTIN: '0999999999999999', BuyerTaxpayerName: 'PT PEMBELI ' + n }, extra);
+  SellerTaxpayerAggregateIdentifier: 'seller', BuyerTaxpayerAggregateIdentifier: 'buyer', SellerTIN: '0123456789012345', SellerTaxpayerName: 'PT KITA', BuyerTIN: '0999999999999999', BuyerTaxpayerName: 'PT P****** ' + n, BuyerTaxpayerNameClear: 'PT PEMBELI ' + n }, extra);
 
 test('faktur PDF: request rebuilt from the row, one ZIP with PDFs and the list; skips what you have', async () => {
   const sent = [];
@@ -158,4 +158,19 @@ test('bukti potong PDF: still works on the shared PDF code', async () => {
   assert.match(msg, /Selesai: 1 PDF/);
   assert.strictEqual(sent[0].EbupotType, 'EBUPOTBPU');
   assert.deepStrictEqual(await zipNames(U, downloads[0]), ['2500AAA11 - PT KITA - 01-2025 - PT POTONG.pdf', '_DAFTAR_BUKTI_POTONG.xlsx', '_DAFTAR_BUKTI_POTONG_SEMUA.xlsx']);
+});
+
+test('faktur: buyer names come from the unmasked field, in the sheet, the PDF names and the file name', async () => {
+  const { U, ctx, downloads } = setup((url, b) => url.includes('download-invoice-document')
+    ? { Payload: { Message: { Data: PDF } } }
+    : { Payload: { Data: period(b) === 'TD.00701' ? [fk(1, 1)] : [] } });
+  await prime(ctx, U.EP.pm, { Filters: [] });
+  await U.toolFaktur('pm');
+  assert.match(downloads[0].name, /^FakturMasukan_0999999999999999_PT-PEMBELI-1_2025/);
+  const [main] = U.tabulate([fk(1, 1)], 'faktur', 'x');
+  const h = main.columns.map(c => c.header);
+  assert.ok(h.indexOf('Nama Pembeli') >= 0 && main.columns[h.indexOf('Nama Pembeli')].key === 'BuyerTaxpayerNameClear');
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  await U.toolFakturPdf('pk');
+  assert.ok((await zipNames(U, downloads[1])).includes('04002500000000001 - PT PEMBELI 1 - 01-2025.pdf'));
 });

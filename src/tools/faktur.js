@@ -89,7 +89,7 @@
     }
 
     all.sort((a, b) => String(a.TaxInvoiceDate || '').localeCompare(String(b.TaxInvoiceDate || '')) || String(a.TaxInvoiceNumber || '').localeCompare(String(b.TaxInvoiceNumber || '')));
-    const who = key === 'pk' ? U.identity(all, 'SellerTIN', 'SellerTaxpayerName') : U.identity(all, 'BuyerTIN', 'BuyerTaxpayerName');
+    const who = key === 'pk' ? U.identity(all, 'SellerTIN', 'SellerTaxpayerName') : U.identity(all, 'BuyerTIN', 'BuyerTaxpayerNameClear'); // not BuyerTaxpayerName: masked
     let head = '', body = '\n\nJumlah per Masa Pajak:';
     const short = [];
     for (let m = R.m1; m <= R.m2; m++) { const t = tots[m], g = per[m] || 0; if (t != null && t > g) short.push(p2(m)); }

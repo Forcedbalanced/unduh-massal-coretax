@@ -20,7 +20,10 @@
       SellerTIN: 'NPWP Penjual',
       SellerTaxpayerName: 'Nama Penjual',
       BuyerTIN: 'NPWP Pembeli',
-      BuyerTaxpayerName: 'Nama Pembeli',
+      // Coretax masks BuyerTaxpayerName with '*' (seen in captures, 14 Dec 2026); ...Clear is the real
+      // name, the one printed on the faktur PDF.
+      BuyerTaxpayerNameClear: 'Nama Pembeli',
+      BuyerTaxpayerName: 'Nama Pembeli (disamarkan Coretax)',
       SellingPrice: 'Harga Jual/Penggantian/DPP',
       OtherTaxBase: 'DPP Nilai Lain/DPP',
       VAT: 'PPN',
