@@ -68,9 +68,10 @@
   U.toolBuktiPotongXlsx = async function () {
     const R = U.monthRange(U.ui.year.value, U.ui.months.value), L = await listSlips(R);
     const rows = L.slips.map(s => Object.assign({ Jenis: U.bpLabel(s.T), MasaPajak: p2(s.m), TahunPajak: R.y }, s.o));
-    const name = U.fileName('BuktiPotongSaya', R.y, R.tag);
+    const who = U.identity(rows, 'TaxIdentificationNumber', 'Name');
+    const name = U.fileName('BuktiPotongSaya', R.y, R.tag, 'xlsx', who);
     if (rows.length) U.download(U.xlsxBlob(U.tabulate(rows, 'buktiPotong', 'Bukti Potong')), name);
-    return 'Selesai: ' + rows.length + ' bukti potong' + (rows.length ? ', disimpan sebagai ' + name : '') + '\n\n' + L.summary;
+    return 'Selesai: ' + rows.length + ' bukti potong' + (rows.length ? ', disimpan sebagai ' + name : '') + (who.note ? '\n' + who.note : '') + '\n\n' + L.summary;
   };
 
   const LOG_COLS = ['Jenis', 'Masa Pajak', 'Nomor Bukti Potong', 'NPWP Pemotong', 'Nama Pemotong', 'Kode Objek Pajak', 'DPP', 'PPh', 'Nama File', 'Status', 'Keterangan'];
@@ -126,7 +127,8 @@
     const ok = files.length;
     files.push({ name: '_DAFTAR_BUKTI_POTONG.xlsx', data: listBytes });
     U.status('Menyusun ZIP...'); await U.sleep(30);
-    const zn = U.fileName('BuktiPotongPDF', y, R.tag + (skipped ? '_baru' : ''), 'zip');
+    const who = U.identity(L.slips.map(s => s.o), 'TaxIdentificationNumber', 'Name');
+    const zn = U.fileName('BuktiPotongPDF', y, R.tag + (skipped ? '_baru' : ''), 'zip', who);
     U.download(U.makeZip(files), zn);
     return (failed ? 'PERHATIAN: ' + failed + ' PDF gagal diunduh, lihat _DAFTAR_BUKTI_POTONG.xlsx di dalam ZIP. Jalankan lagi untuk bulan itu saja (pilih ZIP ini agar yang sudah ada dilewati).\n\n' : '') +
       'Selesai: ' + ok + ' PDF disimpan di ' + zn + (skipped ? '\n(' + skipped + ' dilewati karena sudah Anda punya)' : '') + '\n\n' + L.summary;

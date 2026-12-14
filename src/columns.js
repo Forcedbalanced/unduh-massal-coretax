@@ -5,27 +5,76 @@
 (function (U) {
   'use strict';
 
-  // API field → Excel header. Only fields whose meaning is confirmed. The rest of each list is
-  // filled in from a capture of the real responses (see README, "Menambah kolom").
+  // API field → Excel header, in the order the columns appear. Taken from captures of the real
+  // replies (14 Dec 2026). Faktur amount/number headers use Coretax's Excel-export wording as
+  // AutoBuku's PPN parser already reads it; the rest are plain Indonesian labels.
+  // Fields not listed keep their API name and follow these.
   U.LABELS = {
     faktur: {
       TaxInvoiceNumber: 'Nomor Faktur Pajak',
       TaxInvoiceDate: 'Tanggal Faktur Pajak',
-      TaxInvoicePeriod: 'Kode Masa Pajak'
+      TaxInvoicePeriod: 'Kode Masa Pajak',      // TD.007MM
+      TaxInvoiceYear: 'Tahun Pajak',
+      TaxInvoiceCode: 'Kode Transaksi',          // TD.003xx = kode transaksi xx
+      TaxInvoiceStatus: 'Status Faktur',
+      SellerTIN: 'NPWP Penjual',
+      SellerTaxpayerName: 'Nama Penjual',
+      BuyerTIN: 'NPWP Pembeli',
+      BuyerTaxpayerName: 'Nama Pembeli',
+      SellingPrice: 'Harga Jual/Penggantian/DPP',
+      OtherTaxBase: 'DPP Nilai Lain/DPP',
+      VAT: 'PPN',
+      STLG: 'PPnBM',
+      Reference: 'Referensi',
+      PeriodCredit: 'Masa Pengkreditan',
+      YearCredit: 'Tahun Pengkreditan',
+      InputInvoiceStatus: 'Status Faktur Masukan',
+      ESignStatus: 'Status Tanda Tangan',
+      Signer: 'Penandatangan'
     },
     bukuBesar: {
-      BulanPosting: 'Bulan Posting'
+      BulanPosting: 'Bulan Posting',
+      PostingDate: 'Tanggal Posting',
+      TransactionDate: 'Tanggal Transaksi',
+      TransactionNumber: 'Nomor Transaksi',
+      TransactionType: 'Debit/Kredit',
+      AccountingTypeCode: 'Jenis Transaksi',
+      AccountingTypeDetailCode: 'Rincian Jenis Transaksi',
+      RevenueCode: 'Kode Akun Pajak (KAP)',
+      PaymentCode: 'Kode Jenis Setoran (KJS)',
+      PeriodCode: 'Kode Masa Pajak',             // MMMMYYYY
+      Amount: 'Jumlah',
+      AmountLeft: 'Sisa',
+      CurrencyCode: 'Mata Uang',
+      PaymentDueDate: 'Jatuh Tempo',
+      ReferenceType: 'Jenis Referensi',
+      ReferenceNumber: 'Nomor Referensi',
+      Reference: 'Referensi',
+      IsCancelled: 'Dibatalkan',
+      TaxpayerTIN: 'NPWP',
+      TaxpayerName: 'Nama Wajib Pajak'
     },
     buktiPotong: {
       Jenis: 'Jenis',
       MasaPajak: 'Masa Pajak',
       TahunPajak: 'Tahun Pajak',
       WithholdingSlipsNumber: 'Nomor Bukti Potong',
+      WithholdingSlipsDate: 'Tanggal Bukti Potong',
+      WithholdingSlipsStatus: 'Status',
       EmployerNik: 'NPWP Pemotong',
       EmployerName: 'Nama Pemotong',
+      TaxIdentificationNumber: 'NPWP Penerima',
+      Name: 'Nama Penerima',
+      TaxArticle: 'Pasal',
       TaxObjectCode: 'Kode Objek Pajak',
       TaxBase: 'DPP',
-      IncomeTax: 'PPh'
+      TaxRate: 'Tarif',                          // unit unconfirmed: every captured slip had 0
+      IncomeTax: 'PPh',
+      IncomeTaxStatus: 'Status PPh',
+      DocumentType: 'Jenis Dokumen Dasar',
+      DocumentNumber: 'Nomor Dokumen Dasar',
+      DocumentDate: 'Tanggal Dokumen Dasar',
+      IsReportedToTaxReturn: 'Sudah Dilaporkan di SPT'
     }
   };
 

@@ -30,7 +30,9 @@ test('excelDate: only real, zone-less ISO dates', () => {
   assert.strictEqual(U.excelDate('2026-03-05').serial, 46086);
   assert.strictEqual(U.excelDate('2026-03-05T12:00:00').serial, 46086.5);
   assert.strictEqual(U.excelDate('2026-02-30'), null);
-  assert.strictEqual(U.excelDate('2026-03-05T00:00:00+07:00'), null);
+  assert.strictEqual(U.excelDate('2026-03-05T13:30:00+07:00').serial, 46086 + 13.5 / 24); // WIB kept as shown
+  assert.strictEqual(U.excelDate('2026-03-05T00:00:00Z'), null);       // other zones stay text
+  assert.strictEqual(U.excelDate('2026-03-05T00:00:00+08:00'), null);
   assert.strictEqual(U.excelDate('05/03/2026'), null);
 });
 

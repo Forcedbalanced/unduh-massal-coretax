@@ -4,7 +4,9 @@
 (function (U) {
   'use strict';
   const MAX_ROWS = 1048576, MAX_TEXT = 32767;
-  const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?)?$/;
+  // Zone-less, or WIB (+07:00) as every Coretax timestamp seen so far is: the WIB wall-clock time is
+  // what Coretax shows, so it is kept as-is. Any other offset stays text rather than being shifted.
+  const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:\+07:00)?)?$/;
   const EPOCH = Date.UTC(1899, 11, 30);
 
   /** XML text escape. Characters XML 1.0 cannot hold are written the way Excel does: _xHHHH_. */

@@ -15,7 +15,7 @@
     U.ui.capBtn.textContent = 'Capture (developer)';
     if (!L.length) return 'Tidak ada yang terekam.';
     const out = L.map((x, i) => '=== CALL ' + (i + 1) + ' ===\nURL: ' + x.u + '\nMETHOD: ' + x.m + '\n\nREQUEST BODY:\n' + (x.b || '(none)') +
-      '\n\nRESPONSE (' + String(x.t).length + ' chars, first 20000):\n' + String(x.t).slice(0, 20000)).join('\n\n');
+      '\n\nRESPONSE (' + String(x.t).length + ' chars, first 400000):\n' + String(x.t).slice(0, 400000)).join('\n\n');
     const n = 'coretax_capture_' + Date.now() + '.txt';
     U.download(new Blob([out], { type: 'text/plain' }), n);
     return 'Tersimpan ' + L.length + ' panggilan di ' + n + '. Berisi data pajak asli: simpan baik-baik. (Token login tidak ikut.)';

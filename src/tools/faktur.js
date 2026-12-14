@@ -85,7 +85,8 @@
     }
 
     all.sort((a, b) => String(a.TaxInvoiceDate || '').localeCompare(String(b.TaxInvoiceDate || '')) || String(a.TaxInvoiceNumber || '').localeCompare(String(b.TaxInvoiceNumber || '')));
-    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', y, R.tag);
+    const who = key === 'pk' ? U.identity(all, 'SellerTIN', 'SellerTaxpayerName') : U.identity(all, 'BuyerTIN', 'BuyerTaxpayerName');
+    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', y, R.tag, 'xlsx', who);
     if (all.length) U.download(U.xlsxBlob(U.tabulate(all, 'faktur', jenis)), name);
 
     const short = [];
@@ -99,6 +100,7 @@
       ? ' faktur di luar bulan pilihan Anda tidak dimasukkan.'
       : ' baris yang Coretax kirim untuk bulan yang bukan masanya dilewati di bulan itu (faktur di bulan pilihan Anda tetap diambil di masanya sendiri).');
     if (dup) msg += '\n' + dup + ' baris ganda (faktur yang sama terbaca dua kali) dibuang.';
+    if (who.note) msg += '\n' + who.note;
     return msg;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));

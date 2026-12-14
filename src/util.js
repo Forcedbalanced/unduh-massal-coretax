@@ -49,15 +49,22 @@
   };
 
   /**
-   * Download file name: <jenis>[_<NPWP>_<nama>]_<tahun>[_bulan_..]_diunduh_<tanggal>.<ext>.
-   * U.taxpayer() gives the active taxpayer once its source on the page is known; until then the
-   * NPWP part is left out (the name says nothing it cannot back up).
+   * The taxpayer a download belongs to, read from its rows: the NPWP field that is the same on every
+   * row (SellerTIN for Faktur Keluaran, BuyerTIN for Masukan, ...). Returns {npwp, name, note}.
+   * npwp is null when there are no rows or the rows disagree; note then says why, for the result.
    */
-  U.taxpayer = () => null;
-  U.fileName = function (kind, y, tag, ext) {
-    const tp = U.taxpayer();
-    const who = tp ? '_' + U.cleanName(tp.npwp + '_' + tp.name).replace(/ /g, '-').slice(0, 60) : '';
-    return kind + who + '_' + y + tag + '_diunduh_' + U.today() + '.' + (ext || 'xlsx');
+  U.identity = function (rows, tinKey, nameKey) {
+    const tins = new Set(rows.map(r => r[tinKey]).filter(v => v != null && v !== ''));
+    if (!rows.length) return { npwp: null, name: null, note: '' };
+    if (tins.size !== 1) return { npwp: null, name: null, note: 'Nama file tanpa NPWP: ' + (tins.size ? tins.size + ' NPWP berbeda' : 'tidak ada NPWP') + ' di kolom ' + tinKey + '.' };
+    const names = new Set(rows.map(r => r[nameKey]).filter(v => v != null && v !== ''));
+    return { npwp: String([...tins][0]), name: names.size === 1 ? String([...names][0]) : null, note: '' };
+  };
+
+  /** <jenis>[_<NPWP>[_<nama>]]_<tahun>[_bulan_..]_diunduh_<tanggal>.<ext>. The name is left out when the rows spell it more than one way. */
+  U.fileName = function (kind, y, tag, ext, who) {
+    const w = who && who.npwp ? '_' + U.cleanName(who.npwp + (who.name ? '_' + who.name : '')).replace(/ /g, '-').slice(0, 70) : '';
+    return kind + w + '_' + y + tag + '_diunduh_' + U.today() + '.' + (ext || 'xlsx');
   };
 
   U.b64bytes = function (s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };

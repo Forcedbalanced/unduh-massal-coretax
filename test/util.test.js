@@ -21,3 +21,13 @@ test('slipNoFromName: our own names, other years, and junk', () => {
   assert.strictEqual(U.slipNoFromName('scan 123456789.pdf'), null);
   assert.strictEqual(U.slipNoFromName('notes.pdf'), null);
 });
+
+test('identity: the NPWP shared by every row; disagreement is said, not guessed', () => {
+  const plain = x => JSON.parse(JSON.stringify(x));
+  assert.deepStrictEqual(plain(U.identity([{ T: '0123456789012345', N: 'PT A' }, { T: '0123456789012345', N: 'PT A' }], 'T', 'N')), { npwp: '0123456789012345', name: 'PT A', note: '' });
+  assert.deepStrictEqual(plain(U.identity([{ T: '0123456789012345', N: 'PT A' }, { T: '0123456789012345', N: 'PT A Tbk' }], 'T', 'N')), { npwp: '0123456789012345', name: null, note: '' });
+  const two = U.identity([{ T: '1' }, { T: '2' }], 'T', 'N');
+  assert.strictEqual(two.npwp, null); assert.match(two.note, /2 NPWP berbeda/);
+  assert.strictEqual(U.identity([], 'T', 'N').note, '');
+  assert.match(U.fileName('FakturKeluaran', 2026, '_bulan_03', 'xlsx', { npwp: '0123456789012345', name: 'PT A/B' }), /^FakturKeluaran_0123456789012345_PT-A-B_2026_bulan_03_diunduh_\d{4}-\d{2}-\d{2}\.xlsx$/);
+});

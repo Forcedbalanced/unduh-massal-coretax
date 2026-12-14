@@ -30,12 +30,14 @@
     };
     let field = 'PostingDate', r = await run(field);
     if (!r.all.length) { field = 'TransactionDate'; r = await run(field); }
-    const name = U.fileName('BukuBesar', y, R.tag);
+    const who = U.identity(r.all, 'TaxpayerTIN', 'TaxpayerName');
+    const name = U.fileName('BukuBesar', y, R.tag, 'xlsx', who);
     if (r.all.length) U.download(U.xlsxBlob(U.tabulate(r.all, 'bukuBesar', 'Buku Besar')), name);
     let msg = 'Selesai: ' + r.all.length + ' baris' + (r.all.length ? ', disimpan sebagai ' + name : '') + '\nDikelompokkan berdasarkan ' + field +
       (field === 'TransactionDate' ? ' (berdasarkan PostingDate tidak ada data, jadi dicoba TransactionDate)' : '') + ':';
     for (let m = R.m1; m <= R.m2; m++) msg += '\n' + y + '-' + p2(m) + ': ' + (r.per[m] || 0);
     if (r.dup) msg += '\n' + r.dup + ' baris ganda dibuang.';
+    if (who.note) msg += '\n' + who.note;
     if (!r.all.length) msg += '\n\nTidak ada data untuk periode ini.';
     return msg;
   };
