@@ -51,7 +51,20 @@
     }
     finally { if (!allowWhileBusy) ui.busy = false; }
   }
-  const toolButton = (label, fn, color) => { const b = el('button', BTN + 'background:' + (color || NAVY) + ';color:' + (color ? '#000' : '#fff'), label); b.onclick = () => run(label, fn); return b; };
+  // The first button of a page is its Excel tool; Enter in Tahun/Bulan runs it (never a PDF download).
+  const toolButton = (label, fn, color) => {
+    const b = el('button', BTN + 'background:' + (color || NAVY) + ';color:' + (color ? '#000' : '#fff'), label);
+    b.onclick = () => run(label, fn);
+    if (!ui.primary) { ui.primary = b; b.title = 'Atau tekan Enter di kolom Tahun / Bulan'; }
+    return b;
+  };
+  function enterRunsPrimary(input) {
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault(); e.stopPropagation(); // keep Coretax's own form from reacting to it
+      if (ui.primary) ui.primary.click();
+    });
+  }
 
   // Per PDF tool: how to read a document number back out of a PDF name this tool saved.
   const NUMBER_OF = { bp: n => U.slipNoFromName(n), pk: n => U.fakturNoFromName(n), pm: n => U.fakturNoFromName(n) };
@@ -83,7 +96,7 @@
     const keys = Object.keys(PAGES).filter(k => PAGES[k].test(p));
     U.templateKeys().forEach(k => { if (!keys.includes(k)) keys.push(k); });
     ui.pageLine.textContent = keys.length ? keys.map(k => PAGES[k].title).join(' + ') : 'Belum ada alat untuk halaman ini';
-    ui.tools.textContent = '';
+    ui.tools.textContent = ''; ui.primary = null;
     if (keys.includes('pk')) ui.tools.append(toolButton('Faktur Keluaran \u2192 Excel (per bulan)', () => U.toolFaktur('pk')), pdfSkipBox('pk'), toolButton('Faktur Keluaran PDF \u2192 ZIP', () => U.toolFakturPdf('pk'), GOLD));
     if (keys.includes('pm')) ui.tools.append(toolButton('Faktur Masukan \u2192 Excel (per bulan)', () => U.toolFaktur('pm')), pdfSkipBox('pm'), toolButton('Faktur Masukan PDF \u2192 ZIP', () => U.toolFakturPdf('pm'), GOLD));
     if (keys.includes('gl')) ui.tools.append(toolButton('Buku Besar \u2192 Excel (per bulan)', U.toolBukuBesar));
@@ -105,7 +118,8 @@
     ui.pageLine = el('div', 'font-weight:700;margin-bottom:8px');
     const row = el('div', 'display:flex;gap:8px;margin-bottom:4px');
     const [yl, yi] = field('Tahun', 'flex:1'), [ml, mi] = field('Bulan (kosong = semua)', 'flex:1.4');
-    ui.year = yi; yi.value = String(new Date().getFullYear()); ui.months = mi; mi.placeholder = 'mis. 1-3 atau 11';
+    ui.year = yi; yi.value = String(new Date().getFullYear()); ui.months = mi; mi.placeholder = 'mis. 1-3, lalu Enter';
+    enterRunsPrimary(yi); enterRunsPrimary(mi);
     row.append(yl, ml);
     ui.tools = el('div');
     ui.statusEl = el('div', 'margin-top:10px;font-size:12px;min-height:16px');

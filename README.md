@@ -28,6 +28,7 @@ Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di hal
 ## Cara pakai
 
 - **Tahun**: otomatis tahun ini. **Bulan**: kosongkan untuk semua bulan, atau isi `3` atau `1-3`.
+  Tekan **Enter** di kolom Tahun atau Bulan untuk langsung mengunduh Excel halaman itu (bukan PDF).
 - Halaman Faktur Keluaran / Masukan → **Faktur … → Excel (per bulan)** atau **Faktur … PDF → ZIP**.
 - Halaman Buku Besar / Neraca → **Buku Besar → Excel (per bulan)**.
 - Halaman Bukti Potong Saya → **Bukti Potong (semua jenis) → Excel** atau **Bukti Potong PDF → ZIP**.

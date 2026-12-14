@@ -3,7 +3,7 @@
    loading, so nothing stays visible to the Coretax page (each file keeps its own reference). */
 (function (U) {
   'use strict';
-  U.VERSION = '1.2.1';
+  U.VERSION = '1.2.2';
 
   const p2 = n => String(n).padStart(2, '0');
   U.p2 = p2;
