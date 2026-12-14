@@ -31,3 +31,8 @@ test('identity: the NPWP shared by every row; disagreement is said, not guessed'
   assert.strictEqual(U.identity([], 'T', 'N').note, '');
   assert.match(U.fileName('FakturKeluaran', 2026, '_bulan_03', 'xlsx', { npwp: '0123456789012345', name: 'PT A/B' }), /^FakturKeluaran_0123456789012345_PT-A-B_2026_bulan_03_diunduh_\d{4}-\d{2}-\d{2}\.xlsx$/);
 });
+
+test('fakturNoFromName: only names this tool saved', () => {
+  assert.strictEqual(U.fakturNoFromName('x/04002500000000001 - PT A - 01-2025.pdf'), '04002500000000001');
+  assert.strictEqual(U.fakturNoFromName('a_99-abc123-x-sss_aaaaaaa.pdf'), null);
+});

@@ -1,7 +1,7 @@
 // End-to-end runs of the three tools against a fake Coretax (no browser, no network).
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const FILES = ['util.js', 'zip.js', 'xlsx.js', 'columns.js', 'hooks.js', 'api.js', 'report.js', 'tools/faktur.js', 'tools/buku-besar.js', 'tools/bukti-potong.js'];
+const FILES = ['util.js', 'zip.js', 'xlsx.js', 'columns.js', 'hooks.js', 'api.js', 'report.js', 'pdf-zip.js', 'tools/faktur.js', 'tools/faktur-pdf.js', 'tools/buku-besar.js', 'tools/bukti-potong.js'];
 
 function setup(server) {
   const downloads = [];
@@ -18,7 +18,7 @@ function setup(server) {
   const U = ctx.__umc;
   U.status = () => { };
   U.sleep = async () => { };
-  U.ui = { year: { value: '2025' }, months: { value: '1-2' }, have: new Set() };
+  U.ui = { year: { value: '2025' }, months: { value: '1-2' }, have: { bp: new Set(), pk: new Set(), pm: new Set() } };
   return { U, ctx, downloads };
 }
 // The page sends its own list request once; the hook remembers it.
@@ -82,4 +82,60 @@ test('bukti potong: a refused type is listed at the top, the rest is saved', asy
   assert.match(msg, /^Selesai: 2 bukti potong/);
   assert.match(msg, /PERHATIAN: Coretax menolak 2 permintaan[\s\S]*- BP26 bulan 01, 02: Coretax menolak: Tidak terdaftar/);
   assert.strictEqual(downloads.length, 1);
+});
+
+const PDF = Buffer.from('%PDF-1.4 fake').toString('base64');
+const zipNames = async (U, blob) => [...U.zipNamesFromBytes(new Uint8Array(await blob.arrayBuffer()))];
+const fk = (n, m, extra) => Object.assign({ RecordId: 'r' + n, AggregateIdentifier: 'a' + n, DocumentFormAggregateIdentifier: 'd' + n, TaxInvoiceNumber: '0400250000000000' + n,
+  TaxInvoiceDate: '2025-0' + m + '-05T00:00:00+07:00', TaxInvoicePeriod: 'TD.0070' + m, LastUpdatedDate: '2025-0' + m + '-06T10:11:12+07:00', TaxInvoiceStatus: 'APPROVED',
+  SellerTaxpayerAggregateIdentifier: 'seller', BuyerTaxpayerAggregateIdentifier: 'buyer', SellerTIN: '0123456789012345', SellerTaxpayerName: 'PT KITA', BuyerTIN: '0999999999999999', BuyerTaxpayerName: 'PT PEMBELI ' + n }, extra);
+
+test('faktur PDF: request rebuilt from the row, one ZIP with PDFs and the list; skips what you have', async () => {
+  const sent = [];
+  const rows = { 'TD.00701': [fk(1, 1), fk(2, 1, { DocumentFormAggregateIdentifier: null })], 'TD.00702': [fk(3, 2), fk(4, 2)] };
+  const { U, ctx, downloads } = setup((url, b) => {
+    if (url.includes('download-invoice-document')) { sent.push({ url, b }); return b.LetterNumber.endsWith('4') ? { Payload: { Message: { FileIsReady: false } } } : { Payload: { Message: { Data: PDF } } }; }
+    const d = rows[period(b)] || []; return { Payload: { Data: d, TotalRecords: d.length } };
+  });
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  U.ui.have.pk = new Set(['04002500000000003']);
+  const msg = await U.toolFakturPdf('pk');
+  assert.strictEqual(sent.length, 5, 'faktur 1 once, 4 four times (never ready), 2 never (no document id), 3 skipped');
+  assert.match(sent[0].url, /^https:\/\/coretaxdjp\.pajak\.go\.id\/api\/DownloadInvoice\/download-invoice-document$/);
+  assert.deepStrictEqual(sent[0].b, { EInvoiceRecordIdentifier: 'r1', EInvoiceAggregateIdentifier: 'a1', DocumentAggregateIdentifier: 'd1', TaxpayerAggregateIdentifier: 'seller',
+    LetterNumber: '04002500000000001', DocumentDate: '2025-01-06T10:11:12', EInvoiceMenuType: 'Outgoing', TaxInvoiceStatus: 'APPROVED' });
+  assert.match(msg, /PERHATIAN: 2 PDF gagal/);
+  assert.match(msg, /Selesai: 1 PDF faktur/);
+  assert.match(msg, /1 dilewati/);
+  assert.strictEqual(downloads.length, 1);
+  assert.match(downloads[0].name, /^FakturKeluaranPDF_0123456789012345_PT-KITA_2025_bulan_01-02_baru_diunduh_.*\.zip$/);
+  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['04002500000000001 - PT PEMBELI 1 - 01-2025.pdf', '_DAFTAR_FAKTUR_KELUARAN.xlsx']);
+});
+
+test('faktur PDF: a missing id field stops before any download', async () => {
+  const { U, ctx, downloads } = setup((url, b) => { const r = fk(1, 1); delete r.AggregateIdentifier; return { Payload: { Data: period(b) === 'TD.00701' ? [r] : [] } }; });
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  await assert.rejects(U.toolFakturPdf('pk'), e => e.name === 'BreakError' && e.info.missing.join() === 'AggregateIdentifier');
+  assert.strictEqual(downloads.length, 0);
+});
+
+test('faktur PDF: too many new PDFs is refused up front', async () => {
+  let n = 0;
+  const { U, ctx, downloads } = setup((url, b) => ({ Payload: { Data: period(b) === 'TD.00701' ? Array.from({ length: 1001 }, () => fk(n++, 1)) : [] } }));
+  await prime(ctx, U.EP.pm, { Filters: [] });
+  await assert.rejects(U.toolFakturPdf('pm'), e => e.name === 'UserError' && /1001 PDF/.test(e.message));
+  assert.strictEqual(downloads.length, 0);
+});
+
+test('bukti potong PDF: still works on the shared PDF code', async () => {
+  const sent = [];
+  const { U, ctx, downloads } = setup((url, b) => {
+    if (url.includes('download-pdf-document')) { sent.push(b); return { Payload: { Message: { Data: PDF } } }; }
+    return { IsSuccessful: true, Payload: { Data: b.WithholdingType === 'EBUPOTBPU' && (b.Filters.at(-1) || {}).Value === '01012025' ? [{ RecordId: 'r1', WithholdingSlipsNumber: '2500AAA11', DocumentFormAggregateIdentifier: 'd1', Name: 'PT KITA', TaxIdentificationNumber: '0123456789012345', EmployerName: 'PT POTONG' }] : [] } };
+  });
+  await prime(ctx, U.EP.bp, { Filters: [], WithholdingType: 'EBUPOTBPU', TaxpayerAggregateIdentifier: 'tp' });
+  const msg = await U.toolBuktiPotongPdf();
+  assert.match(msg, /Selesai: 1 PDF/);
+  assert.strictEqual(sent[0].EbupotType, 'EBUPOTBPU');
+  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['2500AAA11 - PT KITA - 01-2025 - PT POTONG.pdf', '_DAFTAR_BUKTI_POTONG.xlsx']);
 });

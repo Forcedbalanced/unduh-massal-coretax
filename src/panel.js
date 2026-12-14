@@ -8,7 +8,7 @@
     gl: { title: 'Buku Besar / Neraca', test: p => /balancesheet|accounting-portal/.test(p) },
     bp: { title: 'Bukti Potong Saya', test: p => /withholding-slips|my-withholding/.test(p) }
   };
-  const ui = U.ui = { ready: false, busy: false, have: new Set() };
+  const ui = U.ui = { ready: false, busy: false, have: { bp: new Set(), pk: new Set(), pm: new Set() } };
   const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
   const BTN = 'display:block;width:100%;margin:6px 0 0;padding:8px 10px;border:0;border-radius:6px;cursor:pointer;font:600 13px Arial,sans-serif;text-align:left;';
   const field = (label, css) => { const l = el('label', css); l.append(el('div', 'font-size:11px;color:#555', label)); const i = el('input', 'width:100%;box-sizing:border-box;padding:5px;border:1px solid #bbb;border-radius:5px'); l.append(i); return [l, i]; };
@@ -53,21 +53,25 @@
   }
   const toolButton = (label, fn, color) => { const b = el('button', BTN + 'background:' + (color || NAVY) + ';color:' + (color ? '#000' : '#fff'), label); b.onclick = () => run(label, fn); return b; };
 
-  function pdfSkipBox() {
+  // Per PDF tool: how to read a document number back out of a PDF name this tool saved.
+  const NUMBER_OF = { bp: n => U.slipNoFromName(n), pk: n => U.fakturNoFromName(n), pm: n => U.fakturNoFromName(n) };
+  const WHAT = { bp: 'bukti potong', pk: 'faktur', pm: 'faktur' };
+
+  function pdfSkipBox(kind) {
     const box = el('div', 'margin-top:8px;padding:8px;background:#fff8e1;border-radius:6px;font-size:12px');
     const inp = el('input', 'margin-top:4px;font-size:11px;width:100%'); inp.type = 'file'; inp.multiple = true; inp.accept = '.pdf,.zip';
     const hint = 'Pilih PDF yang sudah ada (Cmd/Ctrl+A di foldernya) atau ZIP lama. Hanya nama file yang dibaca.';
-    const info = el('div', 'margin-top:4px;color:#555', ui.have.size ? ui.have.size + ' bukti potong akan dilewati.' : hint);
+    const info = el('div', 'margin-top:4px;color:#555', ui.have[kind].size ? ui.have[kind].size + ' ' + WHAT[kind] + ' akan dilewati.' : hint);
     inp.onchange = async () => {
       const S = new Set(); let unknown = 0; info.textContent = 'Membaca nama file...';
       try {
         for (const f of Array.from(inp.files || [])) {
           const ns = /\.zip$/i.test(f.name) ? await U.zipNames(f) : [f.name];
-          ns.forEach(n => { if (!/\.pdf$/i.test(n)) return; const x = U.slipNoFromName(n); if (x) S.add(x); else unknown++; });
+          ns.forEach(n => { if (!/\.pdf$/i.test(n)) return; const x = NUMBER_OF[kind](n); if (x) S.add(x); else unknown++; });
         }
-      } catch (e) { ui.have = new Set(); inp.value = ''; info.textContent = 'Gagal membaca: ' + e.message; return; }
-      ui.have = S;
-      info.textContent = S.size + ' bukti potong akan dilewati.' + (unknown ? ' ' + unknown + ' PDF tidak dikenali nomornya, jadi tetap akan diunduh.' : '');
+      } catch (e) { ui.have[kind] = new Set(); inp.value = ''; info.textContent = 'Gagal membaca: ' + e.message; return; }
+      ui.have[kind] = S;
+      info.textContent = S.size + ' ' + WHAT[kind] + ' akan dilewati.' + (unknown ? ' ' + unknown + ' PDF tidak dikenali nomornya (hanya nama file dari alat ini yang dikenali), jadi tetap akan diunduh.' : '');
     };
     box.append(el('div', '', 'Lewati PDF yang sudah saya punya (opsional):'), inp, info);
     return box;
@@ -80,10 +84,10 @@
     U.templateKeys().forEach(k => { if (!keys.includes(k)) keys.push(k); });
     ui.pageLine.textContent = keys.length ? keys.map(k => PAGES[k].title).join(' + ') : 'Belum ada alat untuk halaman ini';
     ui.tools.textContent = '';
-    if (keys.includes('pk')) ui.tools.append(toolButton('Faktur Keluaran → Excel (per bulan)', () => U.toolFaktur('pk')));
-    if (keys.includes('pm')) ui.tools.append(toolButton('Faktur Masukan → Excel (per bulan)', () => U.toolFaktur('pm')));
-    if (keys.includes('gl')) ui.tools.append(toolButton('Buku Besar → Excel (per bulan)', U.toolBukuBesar));
-    if (keys.includes('bp')) ui.tools.append(toolButton('Bukti Potong (semua jenis) → Excel', U.toolBuktiPotongXlsx), pdfSkipBox(), toolButton('Bukti Potong PDF → ZIP', U.toolBuktiPotongPdf, GOLD));
+    if (keys.includes('pk')) ui.tools.append(toolButton('Faktur Keluaran \u2192 Excel (per bulan)', () => U.toolFaktur('pk')), pdfSkipBox('pk'), toolButton('Faktur Keluaran PDF \u2192 ZIP', () => U.toolFakturPdf('pk'), GOLD));
+    if (keys.includes('pm')) ui.tools.append(toolButton('Faktur Masukan \u2192 Excel (per bulan)', () => U.toolFaktur('pm')), pdfSkipBox('pm'), toolButton('Faktur Masukan PDF \u2192 ZIP', () => U.toolFakturPdf('pm'), GOLD));
+    if (keys.includes('gl')) ui.tools.append(toolButton('Buku Besar \u2192 Excel (per bulan)', U.toolBukuBesar));
+    if (keys.includes('bp')) ui.tools.append(toolButton('Bukti Potong (semua jenis) \u2192 Excel', U.toolBuktiPotongXlsx), pdfSkipBox('bp'), toolButton('Bukti Potong PDF \u2192 ZIP', U.toolBuktiPotongPdf, GOLD));
     if (!keys.length) ui.tools.append(el('div', 'font-size:12px;color:#555', 'Buka halaman Faktur Keluaran/Masukan, Buku Besar, atau Bukti Potong Saya.'));
   }
 

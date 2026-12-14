@@ -1,7 +1,7 @@
 /* Unduh Massal Coretax — Bukti Potong Saya: every type × month, as Excel or as PDFs in one ZIP. */
 (function (U) {
   'use strict';
-  const p2 = U.p2, ROWS = 500, MAX_PAGES = 40, PDF_WORKERS = 2;
+  const p2 = U.p2, ROWS = 500, MAX_PAGES = 40;
   const TYPES = ['EBUPOTBPU', 'EBUPOTBPNR', 'EBUPOTBP21', 'EBUPOTBP26', 'EBUPOTBPA1', 'EBUPOTBPA2'];
   const REQUIRED = ['WithholdingSlipsNumber', 'RecordId'];
   U.bpLabel = c => { const x = String(c).replace(/^EBUPOT/, ''); return x === 'BPU' ? 'BPPU' : x; };
@@ -74,63 +74,39 @@
     return 'Selesai: ' + rows.length + ' bukti potong' + (rows.length ? ', disimpan sebagai ' + name : '') + (who.note ? '\n' + who.note : '') + '\n\n' + L.summary;
   };
 
-  const LOG_COLS = ['Jenis', 'Masa Pajak', 'Nomor Bukti Potong', 'NPWP Pemotong', 'Nama Pemotong', 'Kode Objek Pajak', 'DPP', 'PPh', 'Nama File', 'Status', 'Keterangan'];
-  const logRow = (s, y, file, st, why) => {
-    const o = s.o;
-    return [U.bpLabel(s.T), p2(s.m) + '-' + y, o.WithholdingSlipsNumber, o.EmployerNik, o.EmployerName, o.TaxObjectCode, o.TaxBase, o.IncomeTax, file, st, why];
-  };
+  const COLS = ['Jenis', 'Masa Pajak', 'Nomor Bukti Potong', 'NPWP Pemotong', 'Nama Pemotong', 'Kode Objek Pajak', 'DPP', 'PPh', 'Nama File', 'Status', 'Keterangan'];
+  const cells = (s, y) => { const o = s.o; return [U.bpLabel(s.T), p2(s.m) + '-' + y, o.WithholdingSlipsNumber, o.EmployerNik, o.EmployerName, o.TaxObjectCode, o.TaxBase, o.IncomeTax]; };
 
   U.toolBuktiPotongPdf = async function () {
-    const R = U.monthRange(U.ui.year.value, U.ui.months.value), L = await listSlips(R), y = R.y, have = U.ui.have;
-    const root = L.tpl.url.slice(0, L.tpl.url.indexOf(U.EP.bp));
+    const R = U.monthRange(U.ui.year.value, U.ui.months.value), L = await listSlips(R), y = R.y, have = U.ui.have.bp;
     const isHave = s => have.has(String(s.o.WithholdingSlipsNumber || '').toUpperCase());
-    const todo = L.slips.filter(s => !isHave(s)), skipped = L.slips.length - todo.length;
-    const log = L.slips.filter(isHave).map(s => logRow(s, y, '', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'));
+    const skipped = L.slips.filter(isHave), todo = L.slips.filter(s => !isHave(s));
     if (!todo.length) return 'Tidak ada yang baru: semua ' + L.slips.length + ' bukti potong di periode ini sudah ada di file yang Anda pilih.\n\n' + L.summary;
-    const files = [], used = {}; let done = 0, idx = 0, failed = 0;
+    U.checkPdfCount(todo.length);
 
-    async function one(s) {
-      const o = s.o, no = o.WithholdingSlipsNumber || o.RecordId, masa = p2(s.m) + '-' + y;
-      let name = U.cleanName(no + ' - ' + (o.Name || '') + ' - ' + masa + ' - ' + (o.EmployerName || '')).slice(0, 180);
-      if (used[name]) name += ' (' + (++used[name]) + ')'; else used[name] = 1;
-      name += '.pdf';
-      const body = {
-        WithholdingSlipsAggregateIdentifier: o.WithholdingslipsAggregateIdentifier || o.WithholdingSlipsAggregateIdentifier,
-        WithholdingSlipsRecordIdentifier: o.RecordId, DocumentAggregateIdentifier: o.DocumentFormAggregateIdentifier,
-        TaxpayerAggregateIdentifier: L.base.TaxpayerAggregateIdentifier, EbupotType: s.T,
-        DocumentDate: String(o.LastUpdatedDate || o.CreationDate || '').slice(0, 19), TaxIdentificationNumber: o.TaxIdentificationNumber
-      };
-      let st = 'GAGAL', why = '';
-      if (!body.DocumentAggregateIdentifier) why = 'Coretax tidak memberi id dokumen PDF';
-      else for (let a = 0; a < 4; a++) {
-        try {
-          const j = await U.post(root + U.PDF_EP, L.tpl.headers, body, 'PDF bukti potong'), M = j && j.Payload && j.Payload.Message;
-          if (M && M.Data) { files.push({ name: name, data: U.b64bytes(M.Data) }); st = 'OK'; why = ''; break; }
-          why = (M && (M.ErrorMessage || (M.FileIsReady === false ? 'file belum siap' : ''))) || (j && j.Message) || 'balasan tanpa PDF';
-        } catch (e) {
-          if (e instanceof U.SessionError) throw e;
-          why = e.message || String(e);
+    const jobs = todo.map(s => {
+      const o = s.o;
+      return {
+        name: (o.WithholdingSlipsNumber || o.RecordId) + ' - ' + (o.Name || '') + ' - ' + p2(s.m) + '-' + y + ' - ' + (o.EmployerName || ''),
+        why: o.DocumentFormAggregateIdentifier ? '' : 'Coretax tidak memberi id dokumen PDF',
+        cells: cells(s, y),
+        body: {
+          WithholdingSlipsAggregateIdentifier: o.WithholdingslipsAggregateIdentifier || o.WithholdingSlipsAggregateIdentifier,
+          WithholdingSlipsRecordIdentifier: o.RecordId, DocumentAggregateIdentifier: o.DocumentFormAggregateIdentifier,
+          TaxpayerAggregateIdentifier: L.base.TaxpayerAggregateIdentifier, EbupotType: s.T,
+          DocumentDate: String(o.LastUpdatedDate || o.CreationDate || '').slice(0, 19), TaxIdentificationNumber: o.TaxIdentificationNumber
         }
-        await U.sleep(1500 * (a + 1));
-      }
-      if (st !== 'OK') failed++;
-      log.push(logRow(s, y, st === 'OK' ? name : '', st, why));
-      done++;
-      U.status('PDF ' + done + '/' + todo.length + (skipped ? ' baru' : '') + (failed ? '  (' + failed + ' gagal)' : ''));
-    }
-    const worker = async () => { while (idx < todo.length) await one(todo[idx++]); };
-    await Promise.all(Array.from({ length: PDF_WORKERS }, worker));
+      };
+    });
+    const root = L.tpl.url.slice(0, L.tpl.url.indexOf(U.EP.bp));
+    const D = await U.downloadPdfs(root + U.PDF_EP, L.tpl.headers, jobs, 'bukti potong');
 
+    const log = skipped.map(s => cells(s, y).concat(['', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'])).concat(D.log);
     log.sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2]));
-    const listRows = log.map(r => Object.fromEntries(LOG_COLS.map((c, i) => [c, r[i]])));
-    const listBytes = new Uint8Array(await U.xlsxBlob([{ name: 'Daftar', columns: LOG_COLS.map(c => ({ key: c, header: c })), rows: listRows }]).arrayBuffer());
-    const ok = files.length;
-    files.push({ name: '_DAFTAR_BUKTI_POTONG.xlsx', data: listBytes });
-    U.status('Menyusun ZIP...'); await U.sleep(30);
     const who = U.identity(L.slips.map(s => s.o), 'TaxIdentificationNumber', 'Name');
-    const zn = U.fileName('BuktiPotongPDF', y, R.tag + (skipped ? '_baru' : ''), 'zip', who);
-    U.download(U.makeZip(files), zn);
-    return (failed ? 'PERHATIAN: ' + failed + ' PDF gagal diunduh, lihat _DAFTAR_BUKTI_POTONG.xlsx di dalam ZIP. Jalankan lagi untuk bulan itu saja (pilih ZIP ini agar yang sudah ada dilewati).\n\n' : '') +
-      'Selesai: ' + ok + ' PDF disimpan di ' + zn + (skipped ? '\n(' + skipped + ' dilewati karena sudah Anda punya)' : '') + '\n\n' + L.summary;
+    const zn = U.fileName('BuktiPotongPDF', y, R.tag + (skipped.length ? '_baru' : ''), 'zip', who);
+    await U.saveZipWithList(zn, D.files, 'BUKTI_POTONG', COLS, log);
+    return (D.failed ? 'PERHATIAN: ' + D.failed + ' PDF gagal diunduh, lihat _DAFTAR_BUKTI_POTONG.xlsx di dalam ZIP. Jalankan lagi untuk bulan itu saja (pilih ZIP ini agar yang sudah ada dilewati).\n\n' : '') +
+      'Selesai: ' + D.files.length + ' PDF disimpan di ' + zn + (skipped.length ? '\n(' + skipped.length + ' dilewati karena sudah Anda punya)' : '') + '\n\n' + L.summary;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));

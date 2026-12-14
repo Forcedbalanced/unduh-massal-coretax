@@ -43,8 +43,12 @@
     throw new U.BreakError(label + ': lebih dari ' + (MAX_PAGES * ROWS) + ' baris, batas alat ini. Ambil per bulan yang lebih kecil.', { step: step });
   }
 
-  U.toolFaktur = async function (key) {
-    const R = U.monthRange(U.ui.year.value, U.ui.months.value), tpl = await U.needTemplate(key), y = R.y;
+  /**
+   * Every faktur of the chosen months, deduplicated and sorted. Shared by the Excel and PDF tools.
+   * Returns {tpl, jenis, all, who, head, body}: head is a warning to put first, body the counts.
+   */
+  U.listFaktur = async function (key, R) {
+    const tpl = await U.needTemplate(key), y = R.y;
     const jenis = key === 'pk' ? 'Faktur Keluaran' : 'Faktur Masukan';
     const base = baseRequest(tpl.body, y);
     const keyOf = o => o.RecordId || o.TaxInvoiceNumber || JSON.stringify(o);
@@ -86,21 +90,24 @@
 
     all.sort((a, b) => String(a.TaxInvoiceDate || '').localeCompare(String(b.TaxInvoiceDate || '')) || String(a.TaxInvoiceNumber || '').localeCompare(String(b.TaxInvoiceNumber || '')));
     const who = key === 'pk' ? U.identity(all, 'SellerTIN', 'SellerTaxpayerName') : U.identity(all, 'BuyerTIN', 'BuyerTaxpayerName');
-    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', y, R.tag, 'xlsx', who);
-    if (all.length) U.download(U.xlsxBlob(U.tabulate(all, 'faktur', jenis)), name);
-
+    let head = '', body = '\n\nJumlah per Masa Pajak:';
     const short = [];
-    let msg = '';
     for (let m = R.m1; m <= R.m2; m++) { const t = tots[m], g = per[m] || 0; if (t != null && t > g) short.push(p2(m)); }
-    if (short.length) msg += 'PERHATIAN: bulan ' + short.join(', ') + ' mungkin belum lengkap (lihat angka Coretax di bawah). Jalankan lagi untuk bulan itu saja.\n\n';
-    msg += 'Selesai: ' + all.length + ' faktur' + (all.length ? ', disimpan sebagai ' + name : '') + '\n\nJumlah per Masa Pajak:';
-    for (let m = R.m1; m <= R.m2; m++) { const g = per[m] || 0, t = tots[m]; msg += '\n' + y + '-' + p2(m) + ': ' + g + (t != null && t > g ? '   <-- menurut Coretax ' + t : ''); }
-    if (mode === 'year') msg += '\n\n(Diambil halaman demi halaman karena ' + note + '.)';
-    if (otherMonth) msg += '\n' + otherMonth + (mode === 'year'
+    if (short.length) head = 'PERHATIAN: bulan ' + short.join(', ') + ' mungkin belum lengkap (lihat angka Coretax di bawah). Jalankan lagi untuk bulan itu saja.\n\n';
+    for (let m = R.m1; m <= R.m2; m++) { const g = per[m] || 0, t = tots[m]; body += '\n' + y + '-' + p2(m) + ': ' + g + (t != null && t > g ? '   <-- menurut Coretax ' + t : ''); }
+    if (mode === 'year') body += '\n\n(Diambil halaman demi halaman karena ' + note + '.)';
+    if (otherMonth) body += '\n' + otherMonth + (mode === 'year'
       ? ' faktur di luar bulan pilihan Anda tidak dimasukkan.'
       : ' baris yang Coretax kirim untuk bulan yang bukan masanya dilewati di bulan itu (faktur di bulan pilihan Anda tetap diambil di masanya sendiri).');
-    if (dup) msg += '\n' + dup + ' baris ganda (faktur yang sama terbaca dua kali) dibuang.';
-    if (who.note) msg += '\n' + who.note;
-    return msg;
+    if (dup) body += '\n' + dup + ' baris ganda (faktur yang sama terbaca dua kali) dibuang.';
+    if (who.note) body += '\n' + who.note;
+    return { tpl: tpl, jenis: jenis, all: all, who: who, head: head, body: body };
+  };
+
+  U.toolFaktur = async function (key) {
+    const R = U.monthRange(U.ui.year.value, U.ui.months.value), L = await U.listFaktur(key, R);
+    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', R.y, R.tag, 'xlsx', L.who);
+    if (L.all.length) U.download(U.xlsxBlob(U.tabulate(L.all, 'faktur', L.jenis)), name);
+    return L.head + 'Selesai: ' + L.all.length + ' faktur' + (L.all.length ? ', disimpan sebagai ' + name : '') + L.body;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));

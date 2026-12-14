@@ -2,7 +2,8 @@
 
 Ekstensi Chrome/Brave gratis untuk mengunduh data Coretax sekaligus, tanpa klik satu per satu:
 
-- **Faktur Keluaran / Faktur Masukan** → Excel, per Masa Pajak, tanpa batas 10.000 baris.
+- **Faktur Keluaran / Faktur Masukan** → Excel, per Masa Pajak, tanpa batas 10.000 baris, dan
+  **PDF faktur** dalam satu ZIP.
 - **Buku Besar** → Excel, per bulan posting.
 - **Bukti Potong Saya** (semua jenis) → Excel, dan **PDF bukti potong** dalam satu ZIP.
 
@@ -27,10 +28,12 @@ Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di hal
 ## Cara pakai
 
 - **Tahun**: otomatis tahun ini. **Bulan**: kosongkan untuk semua bulan, atau isi `3` atau `1-3`.
-- Halaman Faktur Keluaran / Masukan → **Faktur … → Excel (per bulan)**.
+- Halaman Faktur Keluaran / Masukan → **Faktur … → Excel (per bulan)** atau **Faktur … PDF → ZIP**.
 - Halaman Buku Besar / Neraca → **Buku Besar → Excel (per bulan)**.
 - Halaman Bukti Potong Saya → **Bukti Potong (semua jenis) → Excel** atau **Bukti Potong PDF → ZIP**.
-  Pilih dulu PDF yang sudah Anda punya (atau ZIP lama) agar hanya yang belum ada yang diunduh.
+- Untuk PDF (faktur maupun bukti potong): pilih dulu PDF yang sudah Anda punya (atau ZIP lama) agar
+  hanya yang belum ada yang diunduh. Yang dikenali hanya file yang dulu disimpan alat ini (namanya
+  diawali nomor dokumen). Satu kali unduh paling banyak 1.000 PDF baru; untuk lebih, unduh per bulan.
 - Bila alat bilang halaman belum memuat daftarnya: klik **Cari** atau tombol refresh di halaman
   sekali, lalu tekan tombol alatnya lagi.
 

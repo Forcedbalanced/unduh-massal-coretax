@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Unduh Massal Coretax: Faktur Pajak & Bukti Potong ke Excel",
   "short_name": "Unduh Massal Coretax",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Unduh semua Faktur Pajak, Buku Besar dan Bukti Potong dari Coretax ke Excel, plus PDF bukti potong dalam ZIP. Bukan aplikasi DJP.",
   "author": "AutoBuku",
   "homepage_url": "https://github.com/Forcedbalanced/unduh-massal-coretax",
@@ -14,8 +14,8 @@
       "matches": ["https://coretaxdjp.pajak.go.id/*"],
       "js": [
         "src/util.js", "src/zip.js", "src/xlsx.js", "src/columns.js", "src/hooks.js", "src/api.js",
-        "src/report.js", "src/dev-capture.js",
-        "src/tools/faktur.js", "src/tools/buku-besar.js", "src/tools/bukti-potong.js",
+        "src/report.js", "src/dev-capture.js", "src/pdf-zip.js",
+        "src/tools/faktur.js", "src/tools/faktur-pdf.js", "src/tools/buku-besar.js", "src/tools/bukti-potong.js",
         "src/panel.js"
       ],
       "run_at": "document_start",
