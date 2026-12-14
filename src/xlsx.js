@@ -10,7 +10,7 @@
   /** XML text escape. Characters XML 1.0 cannot hold are written the way Excel does: _xHHHH_. */
   function esc(s) {
     return s.replace(/_x[0-9A-Fa-f]{4}_/g, m => '_x005F' + m.slice(1))
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, c => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, c => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   U.xmlEsc = esc;
