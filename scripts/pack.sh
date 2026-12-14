@@ -11,3 +11,15 @@ out="dist/unduh-massal-coretax-$v.zip"
 rm -f "$out"
 zip -qrX "$out" manifest.json popup.html LICENSE icons src -x '*.DS_Store'
 echo "$out"; unzip -l "$out" | tail -1
+
+# For users who install it by hand before the store listing: the same files in a folder named
+# unduh-massal-coretax (so a new version goes into the same folder), plus install steps.
+manual="dist/unduh-massal-coretax-$v-pasang-manual.zip"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/unduh-massal-coretax"
+cp -R manifest.json popup.html LICENSE icons src "$tmp/unduh-massal-coretax/"
+cp docs/CARA-PASANG.txt "$tmp/CARA-PASANG.txt"
+rm -f "$manual"
+(cd "$tmp" && find . -name .DS_Store -delete && zip -qrX "$OLDPWD/$manual" CARA-PASANG.txt unduh-massal-coretax)
+echo "$manual"; unzip -l "$manual" | tail -1

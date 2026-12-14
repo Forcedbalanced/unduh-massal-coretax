@@ -1,0 +1,69 @@
+CARA PASANG - Unduh Massal Coretax (versi uji coba)
+====================================================
+
+Versi ini dipasang manual, sebelum tersedia di Chrome Web Store.
+Bisa dipakai di Google Chrome, Microsoft Edge, dan Brave di komputer (bukan HP).
+
+
+LANGKAH PEMASANGAN
+
+1. Ekstrak file ZIP ini.
+   - Windows: klik kanan file ZIP > "Extract All..." > "Extract".
+   - Mac: klik dua kali file ZIP.
+   Jangan langsung memakai folder dari dalam ZIP tanpa diekstrak.
+
+2. Pindahkan folder "unduh-massal-coretax" ke tempat yang tetap,
+   misalnya folder Documents. Jangan dihapus atau dipindah setelah
+   dipasang, karena browser membaca ekstensi dari folder itu.
+
+3. Ketik alamat ini di address bar browser, lalu tekan Enter:
+   - Chrome : chrome://extensions
+   - Edge   : edge://extensions
+   - Brave  : brave://extensions
+
+4. Nyalakan "Developer mode" (Mode pengembang).
+   Di Chrome dan Brave ada di pojok kanan atas; di Edge ada di menu kiri.
+
+5. Klik "Load unpacked" (Muat yang belum dibuka), lalu pilih folder
+   "unduh-massal-coretax" (folder yang berisi file manifest.json).
+
+6. Agar mudah ditemukan: klik ikon puzzle di toolbar browser, lalu klik
+   ikon pin di samping "Unduh Massal Coretax".
+
+7. Login ke Coretax, lalu buka halaman Faktur Keluaran, Faktur Masukan,
+   Buku Besar, atau Bukti Potong. Tombol bulat biru muncul di pojok kanan
+   bawah. Bila halaman Coretax sudah terbuka sebelum ekstensi dipasang,
+   muat ulang halamannya (tekan F5).
+
+
+PERLU DIKETAHUI
+
+- Browser kadang menampilkan peringatan tentang ekstensi "mode pengembang".
+  Ini wajar untuk ekstensi yang dipasang manual. Tutup peringatannya saja,
+  jangan pilih menonaktifkan ekstensi.
+
+- Bila "Developer mode" tidak bisa dinyalakan, browser Anda diatur oleh
+  kantor. Tunggu versi Chrome Web Store, atau hubungi bagian IT.
+
+- Pembaruan tidak otomatis. Bila ada versi baru: ekstrak ZIP baru, ganti
+  isi folder "unduh-massal-coretax" yang lama dengan isi yang baru, lalu
+  buka lagi chrome://extensions dan klik ikon muat ulang (panah melingkar)
+  di kartu "Unduh Massal Coretax".
+
+- Setelah versi Chrome Web Store terbit, hapus versi manual ini (tombol
+  "Remove" di chrome://extensions) lalu pasang dari Chrome Web Store, agar
+  tombolnya tidak muncul dua kali.
+
+- Semua berjalan di browser Anda. Data hanya dikirim ke Coretax, tidak ke
+  server kami atau pihak lain. Ini bukan aplikasi resmi DJP.
+
+
+ADA MASALAH ATAU IDE?
+
+Gunakan tombol "Laporkan masalah" atau "Minta fitur atau halaman baru" di
+panel ekstensi, atau email ke support@autobuku.com.
+
+Kode sumber (lisensi AGPL-3.0):
+https://github.com/Forcedbalanced/unduh-massal-coretax
+
+Gratis, dari AutoBuku - https://autobuku.com
