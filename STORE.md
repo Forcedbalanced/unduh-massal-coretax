@@ -48,5 +48,9 @@ Bukan aplikasi resmi Direktorat Jenderal Pajak.
 
 ## Images
 - Icon 128×128: `icons/icon128.png`.
-- Screenshots 1280×800 (1–5): only synthetic data — never a real client's faktur list.
-- Small promo tile 440×280.
+- Screenshots 1280×800, upload in this order: `store/screenshot-1.png` … `screenshot-5.png`
+  (rekap faktur, rincian barang/jasa, PDF ZIP, bukti potong, privasi).
+- Small promo tile 440×280: `store/promo-440x280.png`.
+- All made-up data around the extension's real panel. To regenerate after a UI change:
+  `BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node store/render.js`
+  (sources: `store/screens/`, `store/promo.html`). Never use a real client's data.
