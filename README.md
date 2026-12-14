@@ -81,4 +81,8 @@ lalu muat ulang tab Coretax.
   names from it, never commit it (`.gitignore` blocks `coretax_capture_*.txt`).
 - **Tests.** `npm test` (plain `node --test`, no dependencies) covers the pure modules and runs the
   three tools end to end against a fake Coretax.
-- License: MIT.
+- **License: GNU AGPL-3.0 (only).** Copyright (C) 2026 AutoBuku. Anyone may use, change and share
+  this code, but whoever distributes a changed version, or runs one for users over a network (for
+  example inside a web service), must publish its full source under the same license. Versions
+  before commit `0e22591` were published as MIT. Outside contributions are accepted only with a
+  contributor agreement that lets AutoBuku keep relicensing the code.
