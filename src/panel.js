@@ -13,6 +13,16 @@
   const BTN = 'display:block;width:100%;margin:6px 0 0;padding:8px 10px;border:0;border-radius:6px;cursor:pointer;font:600 13px Arial,sans-serif;text-align:left;';
   const field = (label, css) => { const l = el('label', css); l.append(el('div', 'font-size:11px;color:#555', label)); const i = el('input', 'width:100%;box-sizing:border-box;padding:5px;border:1px solid #bbb;border-radius:5px'); l.append(i); return [l, i]; };
 
+  // The same gold download arrow as the toolbar icon (icons/*.png), drawn on a 16-unit grid.
+  // Built with createElementNS: no innerHTML, so the page's Trusted Types policy cannot block it.
+  function arrowIcon(px) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', px); svg.setAttribute('height', px); svg.setAttribute('viewBox', '0 0 16 16');
+    [['rect', { x: 7.05, y: 3, width: 1.9, height: 5.6 }], ['polygon', { points: '4.4,7.4 11.6,7.4 8,11.2' }], ['rect', { x: 3.4, y: 12.2, width: 9.2, height: 1.9 }]]
+      .forEach(([tag, at]) => { const e = document.createElementNS(NS, tag); e.setAttribute('fill', GOLD); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); });
+    return svg;
+  }
+
   U.status = t => { if (ui.statusEl) ui.statusEl.textContent = t; };
   function show(t) { ui.result.textContent = t; ui.result.style.display = t ? 'block' : 'none'; }
   function showReport(failure) {
@@ -79,7 +89,8 @@
 
   function build() {
     if (ui.ready || !document.body) return;
-    const fab = el('button', 'position:fixed;right:16px;bottom:16px;z-index:2147483646;width:46px;height:46px;border-radius:50%;border:0;background:' + NAVY + ';color:' + GOLD + ';font:700 13px Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer', 'UMC');
+    const fab = el('button', 'position:fixed;right:16px;bottom:16px;z-index:2147483646;width:46px;height:46px;padding:0;border-radius:50%;border:0;background:' + NAVY + ';box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center');
+    fab.append(arrowIcon(24));
     fab.title = 'Unduh Massal Coretax';
     const panel = el('div', 'position:fixed;right:16px;bottom:72px;z-index:2147483646;width:330px;max-height:78vh;overflow:auto;background:#fff;color:' + NAVY + ';border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.3);font:13px Arial,sans-serif;display:none');
     const head = el('div', 'background:' + NAVY + ';color:#fff;padding:10px 12px;border-radius:10px 10px 0 0');

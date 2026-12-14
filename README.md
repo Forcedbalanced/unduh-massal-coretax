@@ -20,7 +20,7 @@ dikirim ke AutoBuku atau ke pihak lain. Kodenya terbuka di repositori ini.
 2. Buka `chrome://extensions` (Brave: `brave://extensions`).
 3. Nyalakan **Developer mode** (kanan atas).
 4. Klik **Load unpacked**, pilih folder yang berisi `manifest.json`.
-5. Buka atau muat ulang halaman Coretax. Tombol bulat **UMC** muncul di pojok kanan bawah.
+5. Buka atau muat ulang halaman Coretax. Tombol bulat biru dengan panah kuning muncul di pojok kanan bawah.
 
 Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di halaman Coretax.
 
