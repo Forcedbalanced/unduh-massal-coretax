@@ -35,4 +35,8 @@ test('identity: the NPWP shared by every row; disagreement is said, not guessed'
 test('fakturNoFromName: only names this tool saved', () => {
   assert.strictEqual(U.fakturNoFromName('x/04002500000000001 - PT A - 01-2025.pdf'), '04002500000000001');
   assert.strictEqual(U.fakturNoFromName('a_99-abc123-x-sss_aaaaaaa.pdf'), null);
+  // Coretax's own download names (synthetic numbers, same shape as the real ones)
+  assert.strictEqual(U.fakturNoFromName('OutputTaxInvoice-0a1b2c3d-1111-2222-3333-444455556666-0123456789012000-04002500000000001-0999999999999000.pdf'), '04002500000000001');
+  assert.strictEqual(U.fakturNoFromName('InputTaxInvoice-0a1b2c3d-1111-2222-3333-444455556666-0999999999999000-04002500000000002-0123456789012000 (1).pdf'), '04002500000000002');
+  assert.strictEqual(U.fakturNoFromName('OutputTaxInvoice-0a1b2c3d-1111-2222-3333-444455556666-0123456789012000.pdf'), null);
 });

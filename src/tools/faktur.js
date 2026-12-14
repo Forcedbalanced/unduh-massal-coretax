@@ -106,8 +106,10 @@
 
   U.toolFaktur = async function (key) {
     const R = U.monthRange(U.ui.year.value, U.ui.months.value), L = await U.listFaktur(key, R);
-    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', R.y, R.tag, 'xlsx', L.who);
-    if (L.all.length) U.download(U.xlsxBlob(U.tabulate(L.all, 'faktur', L.jenis)), name);
-    return L.head + 'Selesai: ' + L.all.length + ' faktur' + (L.all.length ? ', disimpan sebagai ' + name : '') + L.body;
+    const withItems = !!(U.ui.items && U.ui.items[key]) && L.all.length > 0;
+    const I = withItems ? await U.fakturItems(key, L, R.y) : { sheets: [], head: '', body: '' };
+    const name = U.fileName(key === 'pk' ? 'FakturKeluaran' : 'FakturMasukan', R.y, R.tag + (withItems ? '_rincian' : ''), 'xlsx', L.who);
+    if (L.all.length) U.download(U.xlsxBlob(U.tabulate(L.all, 'faktur', L.jenis).concat(I.sheets)), name);
+    return L.head + I.head + 'Selesai: ' + L.all.length + ' faktur' + (L.all.length ? ', disimpan sebagai ' + name : '') + I.body + L.body;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));

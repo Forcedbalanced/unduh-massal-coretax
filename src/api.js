@@ -22,19 +22,29 @@
   let lastAt = 0;
 
   /** POST JSON to Coretax with the page's own headers. Returns the parsed reply. */
-  U.post = async function (url, headers, body, step) {
+  U.post = (url, headers, body, step) => send('POST', url, headers, body, step);
+  /** GET from Coretax with the page's own headers (minus the body's Content-Type). */
+  U.get = (url, headers, step) => {
+    const h = {};
+    for (const k in headers) if (!/^content-type$/i.test(k)) h[k] = headers[k];
+    return send('GET', url, h, undefined, step);
+  };
+
+  async function send(method, url, headers, body, step) {
     for (let attempt = 0; ; attempt++) {
       const wait = lastAt + GAP_MS - Date.now();
       if (wait > 0) await U.sleep(wait);
       lastAt = Date.now();
-      const r = await U.origFetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body), credentials: 'include' });
+      const op = { method: method, headers: headers, credentials: 'include' };
+      if (body !== undefined) op.body = JSON.stringify(body);
+      const r = await U.origFetch(url, op);
       if (BUSY.includes(r.status)) {
         if (attempt < BACKOFF_MS.length) { U.status && U.status('Coretax sedang sibuk, menunggu ' + BACKOFF_MS[attempt] / 1000 + ' detik...'); await U.sleep(BACKOFF_MS[attempt]); continue; }
         throw new Error('Coretax masih sibuk (HTTP ' + r.status + ') setelah ' + (attempt + 1) + ' kali coba. Coba lagi beberapa menit lagi.');
       }
       return U.parseReply(r.status, await r.text(), step);
     }
-  };
+  }
 
   /** HTTP status + body text → JSON, or the right error. Pure, for tests. */
   U.parseReply = function (status, text, step) {

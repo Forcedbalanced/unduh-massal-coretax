@@ -8,7 +8,7 @@
     gl: { title: 'Buku Besar / Neraca', test: p => /balancesheet|accounting-portal/.test(p) },
     bp: { title: 'Bukti Potong Saya', test: p => /withholding-slips|my-withholding/.test(p) }
   };
-  const ui = U.ui = { ready: false, busy: false, have: { bp: new Set(), pk: new Set(), pm: new Set() } };
+  const ui = U.ui = { ready: false, busy: false, have: { bp: new Set(), pk: new Set(), pm: new Set() }, items: { pk: false, pm: false } };
   const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
   const BTN = 'display:block;width:100%;margin:6px 0 0;padding:8px 10px;border:0;border-radius:6px;cursor:pointer;font:600 13px Arial,sans-serif;text-align:left;';
   const field = (label, css) => { const l = el('label', css); l.append(el('div', 'font-size:11px;color:#555', label)); const i = el('input', 'width:100%;box-sizing:border-box;padding:5px;border:1px solid #bbb;border-radius:5px'); l.append(i); return [l, i]; };
@@ -89,10 +89,19 @@
         }
       } catch (e) { ui.have[kind] = new Set(); inp.value = ''; info.textContent = 'Gagal membaca: ' + e.message; return; }
       ui.have[kind] = S;
-      info.textContent = S.size + ' ' + WHAT[kind] + ' akan dilewati.' + (unknown ? ' ' + unknown + ' PDF tidak dikenali nomornya (hanya nama file dari alat ini yang dikenali), jadi tetap akan diunduh.' : '');
+      info.textContent = S.size + ' ' + WHAT[kind] + ' akan dilewati.' + (unknown ? ' ' + unknown + ' PDF tidak dikenali nomornya (nama file tidak berisi nomornya), jadi tetap akan diunduh.' : '');
     };
     box.append(el('div', '', 'Opsional: lewati PDF yang sudah Anda punya'), inp, info);
     return box;
+  }
+  // "Include item lines" for a faktur Excel: one extra Coretax request per faktur, so off by default.
+  function itemsBox(kind) {
+    const l = el('label', 'display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12px;cursor:pointer');
+    const c = el('input', 'margin:2px 0 0'); c.type = 'checkbox'; c.checked = ui.items[kind];
+    c.onchange = () => { ui.items[kind] = c.checked; };
+    const t = el('span'); t.append(el('b', '', 'Sertakan rincian barang/jasa'), el('span', 'color:#555', ' (lebih lama: sekitar 6 menit per 1.000 faktur)'));
+    l.append(c, t);
+    return l;
   }
   const section = (title) => el('div', 'margin-top:14px;padding-top:8px;border-top:1px solid #e3e5ee;font-size:11px;font-weight:700;letter-spacing:.04em;color:#667', title);
 
@@ -103,9 +112,9 @@
     U.templateKeys().forEach(k => { if (!keys.includes(k)) keys.push(k); });
     ui.pageLine.textContent = keys.length ? keys.map(k => PAGES[k].title).join(' + ') : 'Belum ada alat untuk halaman ini';
     ui.tools.textContent = ''; ui.primary = null;
-    if (keys.includes('pk')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Keluaran, per masa pajak', () => U.toolFaktur('pk')),
+    if (keys.includes('pk')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Keluaran, per masa pajak', () => U.toolFaktur('pk')), itemsBox('pk'),
       section('PDF FAKTUR KELUARAN'), pdfSkipBox('pk'), toolButton('Unduh PDF (ZIP)', 'Semua PDF Faktur Keluaran', () => U.toolFakturPdf('pk'), GOLD));
-    if (keys.includes('pm')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Masukan, per masa pajak', () => U.toolFaktur('pm')),
+    if (keys.includes('pm')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Faktur Masukan, per masa pajak', () => U.toolFaktur('pm')), itemsBox('pm'),
       section('PDF FAKTUR MASUKAN'), pdfSkipBox('pm'), toolButton('Unduh PDF (ZIP)', 'Semua PDF Faktur Masukan', () => U.toolFakturPdf('pm'), GOLD));
     if (keys.includes('gl')) ui.tools.append(toolButton('Unduh Excel', 'Buku Besar, per bulan posting', U.toolBukuBesar));
     if (keys.includes('bp')) ui.tools.append(toolButton('Unduh Excel', 'Rekap Bukti Potong, semua jenis', U.toolBuktiPotongXlsx),

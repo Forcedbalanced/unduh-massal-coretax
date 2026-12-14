@@ -7,10 +7,17 @@
   const WORKERS = 2, TRIES = 4;
   U.PDF_PART_SIZE = 500; // a Coretax PDF is about 0.2 MB, so one part is about 100 MB
 
-  /** The faktur number at the start of a PDF name this tool saved ("<17 digits> - ..."). */
+  /**
+   * The faktur number in a PDF name: this tool's own ("<17 digits> - ...") or one Coretax's download
+   * button saved ("OutputTaxInvoice-<id>-<NPWP>-<17 digits>-<NPWP>.pdf", also InputTaxInvoice-,
+   * possibly with a browser " (1)" suffix). Anything else: null.
+   */
   U.fakturNoFromName = function (n) {
-    const a = String(n).split(/[\\\/]/).pop().split(' - ')[0].trim();
-    return /^\d{17}$/.test(a) ? a : null;
+    const base = String(n).split(/[\\\/]/).pop();
+    const a = base.split(' - ')[0].trim();
+    if (/^\d{17}$/.test(a)) return a;
+    const m = base.match(/^(?:Output|Input)TaxInvoice-.*?-(\d{17})-\d{15,16}(?: \(\d+\))?\.pdf$/i);
+    return m ? m[1] : null;
   };
 
   /**

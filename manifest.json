@@ -15,7 +15,7 @@
       "js": [
         "src/util.js", "src/zip.js", "src/xlsx.js", "src/columns.js", "src/hooks.js", "src/api.js",
         "src/report.js", "src/dev-capture.js", "src/pdf-zip.js",
-        "src/tools/faktur.js", "src/tools/faktur-pdf.js", "src/tools/buku-besar.js", "src/tools/bukti-potong.js",
+        "src/tools/faktur.js", "src/tools/faktur-items.js", "src/tools/faktur-pdf.js", "src/tools/buku-besar.js", "src/tools/bukti-potong.js",
         "src/panel.js"
       ],
       "run_at": "document_start",

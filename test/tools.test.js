@@ -1,7 +1,7 @@
 // End-to-end runs of the three tools against a fake Coretax (no browser, no network).
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const FILES = ['util.js', 'zip.js', 'xlsx.js', 'columns.js', 'hooks.js', 'api.js', 'report.js', 'pdf-zip.js', 'tools/faktur.js', 'tools/faktur-pdf.js', 'tools/buku-besar.js', 'tools/bukti-potong.js'];
+const FILES = ['util.js', 'zip.js', 'xlsx.js', 'columns.js', 'hooks.js', 'api.js', 'report.js', 'pdf-zip.js', 'tools/faktur.js', 'tools/faktur-items.js', 'tools/faktur-pdf.js', 'tools/buku-besar.js', 'tools/bukti-potong.js'];
 
 function setup(server) {
   const downloads = [];
@@ -9,7 +9,7 @@ function setup(server) {
   const ctx = {
     TextEncoder, TextDecoder, Blob, atob, console, Date, URL: Object.assign(function (u, b) { return new URL(u, b); }, { createObjectURL: b => { downloads.push(b); return 'blob:x'; }, revokeObjectURL() { } }),
     setTimeout: (f) => setImmediate(f), XMLHttpRequest: XHR, location: { href: 'https://coretaxdjp.pajak.go.id/x', pathname: '/x' },
-    fetch: async (url, op) => { const r = server(url, JSON.parse(op.body)); return { status: r.status || 200, text: async () => typeof r === 'string' ? r : JSON.stringify(r.json || r) }; },
+    fetch: async (url, op) => { const r = server(url, op.body ? JSON.parse(op.body) : null, op); return { status: r.status || 200, text: async () => typeof r === 'string' ? r : JSON.stringify(r.json || r) }; },
     document: { querySelectorAll: () => [], querySelector: () => null, createElement: () => { const a = { click() { downloads[downloads.length - 1].name = a.download; }, remove() { } }; return a; }, body: { appendChild() { } } }
   };
   ctx.window = ctx; ctx.globalThis = ctx;
@@ -173,4 +173,79 @@ test('faktur: buyer names come from the unmasked field, in the sheet, the PDF na
   await prime(ctx, U.EP.pk, { Filters: [] });
   await U.toolFakturPdf('pk');
   assert.ok((await zipNames(U, downloads[1])).includes('04002500000000001 - PT PEMBELI 1 - 01-2025.pdf'));
+});
+
+// Read one sheet of an xlsx blob back as rows of cell texts (inline strings and numbers only).
+async function sheetRows(U, blob, sheetName) {
+  const buf = new Uint8Array(await blob.arrayBuffer()), dec = new TextDecoder(), v = new DataView(buf.buffer), files = {};
+  for (let p = 0; p + 30 < buf.length && v.getUint32(p, true) === 0x04034b50;) {
+    const size = v.getUint32(p + 18, true), ln = v.getUint16(p + 26, true);
+    files[dec.decode(buf.subarray(p + 30, p + 30 + ln))] = dec.decode(buf.subarray(p + 30 + ln, p + 30 + ln + size)); p += 30 + ln + size;
+  }
+  const names = [...files['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1]);
+  const xml = files['xl/worksheets/sheet' + (names.indexOf(sheetName) + 1) + '.xml'];
+  if (!xml || names.indexOf(sheetName) < 0) return null;
+  return [...xml.matchAll(/<row [^>]*>(.*?)<\/row>/g)].map(r => [...r[1].matchAll(/<c [^>]*>(?:<is><t[^>]*>(.*?)<\/t><\/is>|<v>(.*?)<\/v>)<\/c>/g)].map(c => c[1] !== undefined ? c[1] : c[2]));
+}
+
+test('faktur + rincian: one view per faktur, lines on their own sheet, gaps and failures listed', async () => {
+  const views = [];
+  const line = (name, dpp, extra) => Object.assign({ Type: 'GOODS', Name: name, Code: '000000', Quantity: 2, Unit: 'UM.0018', UnitPrice: dpp / 2, TotalPrice: dpp, Discount: 0, VATRate: 0.12,
+    TaxBase: dpp, OtherTaxBase: dpp * 11 / 12, VAT: dpp * 11 / 12 * 0.12, STLGRate: 0, STLG: 0 }, extra);
+  const footer = rows => ({ TotalPrice: rows.reduce((a, r) => a + r.TotalPrice, 0), TotalDiscount: 0, TaxBaseTotal: rows.reduce((a, r) => a + r.TaxBase, 0),
+    OtherTaxBaseTotal: Math.round(rows.reduce((a, r) => a + r.OtherTaxBase, 0)), VATTotal: Math.round(rows.reduce((a, r) => a + r.VAT, 0)), STLGTotal: 0 });
+  const detail = { r1: [line('Barang A', 1000), line('Barang B', 3000)], r3: [line('Jasa C', 500, { Type: 'SERVICES' })] };
+  const { U, ctx, downloads } = setup((url, b, op) => {
+    if (url.includes('EINVOICE_UNIT_MEASUREMENT')) { assert.strictEqual(op.method, 'GET'); return { Payload: [{ Details: [{ Code: 'UM.0018', CodeName: 'Unit' }] }] }; }
+    if (url.includes('/outputinvoice/view')) {
+      views.push(b);
+      if (b.RecordIdentifier === 'r2') return { IsSuccessful: false, Message: 'Ditolak' };
+      const rows = detail[b.RecordIdentifier], f = footer(rows);
+      if (b.RecordIdentifier === 'r3') f.TotalPrice += 5; // lines do not add up
+      return { Payload: { FormDataObj: { TransactionDetailsData: { Rows: rows, FooterRow: f } } } };
+    }
+    return { Payload: { Data: period(b) === 'TD.00701' ? [fk(1, 1), fk(2, 1), fk(3, 1)] : [] } };
+  });
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  U.ui.items = { pk: true, pm: false };
+  const msg = await U.toolFaktur('pk');
+  assert.deepStrictEqual(views[0], { RecordIdentifier: 'r1', EinvoiceVATStatus: 'VAT_VAT', TaxpayerAggregateIdentifier: 'seller' });
+  assert.strictEqual(views.length, 3, 'a refusal is not retried');
+  assert.match(msg, /PERHATIAN: rincian 1 faktur gagal/);
+  assert.match(msg, /PERHATIAN: 1 faktur rinciannya tidak cocok/);
+  assert.match(msg, /Rincian: 3 baris barang\/jasa dari 2 faktur/);
+  assert.match(downloads[0].name, /_rincian_diunduh_/);
+  const rin = await sheetRows(U, downloads[0], 'Rincian Barang Jasa');
+  assert.deepStrictEqual(rin[0].slice(0, 9), ['Nomor Faktur Pajak', 'Tanggal Faktur Pajak', 'Masa Pajak', 'NPWP Lawan Transaksi', 'Nama Lawan Transaksi', 'No', 'Barang/Jasa', 'Kode Barang/Jasa', 'Nama Barang/Jasa']);
+  assert.deepStrictEqual(rin.slice(1).map(r => [r[0], r[5], r[6], r[8]]), [['04002500000000001', '1', 'Barang', 'Barang A'], ['04002500000000001', '2', 'Barang', 'Barang B'], ['04002500000000003', '1', 'Jasa', 'Jasa C']]);
+  assert.ok(rin[0].includes('Satuan') && rin[1].includes('Unit'));
+  const gagal = await sheetRows(U, downloads[0], 'Gagal');
+  assert.deepStrictEqual([gagal[1][0], gagal[1].at(-1)], ['04002500000000002', 'Coretax menolak: Ditolak']);
+  const sel = await sheetRows(U, downloads[0], 'Selisih');
+  assert.strictEqual(sel.length, 2); assert.strictEqual(sel[1][0], '04002500000000003');
+});
+
+test('faktur + rincian: a view reply without item lines stops the run, nothing saved', async () => {
+  const { U, ctx, downloads } = setup((url, b) => {
+    if (url.includes('EINVOICE_UNIT_MEASUREMENT')) return { Payload: [{ Details: [] }] };
+    if (url.includes('/view')) return { Payload: { FormDataObj: {} } };
+    return { Payload: { Data: period(b) === 'TD.00701' ? [fk(1, 1)] : [] } };
+  });
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  U.ui.items = { pk: true, pm: false };
+  await assert.rejects(U.toolFaktur('pk'), e => e.name === 'BreakError' && /rincian faktur berubah/.test(e.message));
+  assert.strictEqual(downloads.length, 0);
+});
+
+test('faktur + rincian: unit names that cannot load are said, the codes stay', async () => {
+  const { U, ctx, downloads } = setup((url, b) => {
+    if (url.includes('EINVOICE_UNIT_MEASUREMENT')) return { status: 500 };
+    if (url.includes('/view')) return { Payload: { FormDataObj: { TransactionDetailsData: { Rows: [{ Name: 'X', Unit: 'UM.0018', TotalPrice: 1 }], FooterRow: { TotalPrice: 1 } } } } };
+    return { Payload: { Data: period(b) === 'TD.00701' ? [fk(1, 1)] : [] } };
+  });
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  U.ui.items = { pk: true, pm: false };
+  const msg = await U.toolFaktur('pk');
+  assert.match(msg, /Nama satuan tidak bisa dimuat/);
+  assert.strictEqual(downloads.length, 1);
 });

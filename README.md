@@ -31,12 +31,15 @@ Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di hal
   Tekan **Enter** di kolom Tahun atau Bulan untuk langsung mengunduh Excel halaman itu (bukan PDF).
 - Di setiap halaman ada tombol **Unduh Excel** (rekap) dan, untuk faktur dan bukti potong,
   **Unduh PDF (ZIP)**:
-  - Faktur Keluaran / Masukan: rekap per masa pajak, dan PDF semua faktur.
+  - Faktur Keluaran / Masukan: rekap per masa pajak, dan PDF semua faktur. Centang **Sertakan rincian
+    barang/jasa** untuk sheet tambahan berisi setiap baris barang/jasa (lebih lama: sekitar 6 menit per
+    1.000 faktur). Rincian dicek terhadap total fakturnya; selisih Rp 1 atau lebih ada di sheet Selisih,
+    dan faktur yang rinciannya gagal dibaca ada di sheet Gagal.
   - Buku Besar / Neraca: rekap per bulan posting.
   - Bukti Potong Saya: rekap semua jenis, dan PDF semua bukti potong.
 - Untuk PDF (faktur maupun bukti potong): pilih dulu PDF yang sudah Anda punya (atau ZIP lama) agar
-  hanya yang belum ada yang diunduh. Yang dikenali hanya file yang dulu disimpan alat ini (namanya
-  diawali nomor dokumen).
+  hanya yang belum ada yang diunduh. Yang dikenali: file yang dulu disimpan alat ini (namanya
+  diawali nomor dokumen) dan PDF faktur yang diunduh langsung dari Coretax.
 - Unduhan besar dibagi otomatis menjadi beberapa ZIP berisi maks. 500 PDF (sekitar 100 MB), masing-masing
   disimpan begitu selesai. Bila browser bertanya izin "mengunduh beberapa file", pilih Izinkan. Bila sesi
   Coretax habis di tengah jalan, ZIP yang sudah tersimpan tetap ada: login ulang, pilih ZIP itu di
