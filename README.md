@@ -33,7 +33,11 @@ Mengklik ikon ekstensi di toolbar hanya menampilkan petunjuk; alatnya ada di hal
 - Halaman Bukti Potong Saya → **Bukti Potong (semua jenis) → Excel** atau **Bukti Potong PDF → ZIP**.
 - Untuk PDF (faktur maupun bukti potong): pilih dulu PDF yang sudah Anda punya (atau ZIP lama) agar
   hanya yang belum ada yang diunduh. Yang dikenali hanya file yang dulu disimpan alat ini (namanya
-  diawali nomor dokumen). Satu kali unduh paling banyak 1.000 PDF baru; untuk lebih, unduh per bulan.
+  diawali nomor dokumen).
+- Unduhan besar dibagi otomatis menjadi beberapa ZIP berisi maks. 500 PDF (sekitar 100 MB), masing-masing
+  disimpan begitu selesai. Bila browser bertanya izin "mengunduh beberapa file", pilih Izinkan. Bila sesi
+  Coretax habis di tengah jalan, ZIP yang sudah tersimpan tetap ada: login ulang, pilih ZIP itu di
+  "Lewati PDF", lalu jalankan lagi.
 - Bila alat bilang halaman belum memuat daftarnya: klik **Cari** atau tombol refresh di halaman
   sekali, lalu tekan tombol alatnya lagi.
 

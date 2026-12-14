@@ -109,7 +109,7 @@ test('faktur PDF: request rebuilt from the row, one ZIP with PDFs and the list; 
   assert.match(msg, /1 dilewati/);
   assert.strictEqual(downloads.length, 1);
   assert.match(downloads[0].name, /^FakturKeluaranPDF_0123456789012345_PT-KITA_2025_bulan_01-02_baru_diunduh_.*\.zip$/);
-  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['04002500000000001 - PT PEMBELI 1 - 01-2025.pdf', '_DAFTAR_FAKTUR_KELUARAN.xlsx']);
+  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['04002500000000001 - PT PEMBELI 1 - 01-2025.pdf', '_DAFTAR_FAKTUR_KELUARAN.xlsx', '_DAFTAR_FAKTUR_KELUARAN_SEMUA.xlsx']);
 });
 
 test('faktur PDF: a missing id field stops before any download', async () => {
@@ -119,12 +119,32 @@ test('faktur PDF: a missing id field stops before any download', async () => {
   assert.strictEqual(downloads.length, 0);
 });
 
-test('faktur PDF: too many new PDFs is refused up front', async () => {
+test('faktur PDF: a big run is split into several ZIPs, each saved when complete', async () => {
   let n = 0;
-  const { U, ctx, downloads } = setup((url, b) => ({ Payload: { Data: period(b) === 'TD.00701' ? Array.from({ length: 1001 }, () => fk(n++, 1)) : [] } }));
+  const { U, ctx, downloads } = setup((url, b) => url.includes('download-invoice-document')
+    ? { Payload: { Message: { Data: PDF } } }
+    : { Payload: { Data: period(b) === 'TD.00701' ? Array.from({ length: 5 }, () => fk(++n, 1)) : [] } });
+  U.PDF_PART_SIZE = 2;
   await prime(ctx, U.EP.pm, { Filters: [] });
-  await assert.rejects(U.toolFakturPdf('pm'), e => e.name === 'UserError' && /1001 PDF/.test(e.message));
-  assert.strictEqual(downloads.length, 0);
+  const msg = await U.toolFakturPdf('pm');
+  assert.strictEqual(downloads.length, 3);
+  assert.deepStrictEqual(downloads.map(d => d.name.replace(/_diunduh_.*/, '')), ['FakturMasukanPDF_0999999999999999_2025_bulan_01-02_bagian-01-dari-03',
+    'FakturMasukanPDF_0999999999999999_2025_bulan_01-02_bagian-02-dari-03', 'FakturMasukanPDF_0999999999999999_2025_bulan_01-02_bagian-03-dari-03']);
+  assert.deepStrictEqual((await zipNames(U, downloads[0])).length, 3);           // 2 PDFs + its list
+  assert.ok((await zipNames(U, downloads[2])).includes('_DAFTAR_FAKTUR_MASUKAN_SEMUA.xlsx'));
+  assert.match(msg, /Selesai: 5 PDF faktur disimpan di 3 ZIP/);
+  assert.match(msg, /Pastikan ke-3 ZIP ada/);
+});
+
+test('faktur PDF: a session that ends mid-run keeps the saved parts and says which', async () => {
+  let n = 0, calls = 0;
+  const { U, ctx, downloads } = setup((url, b) => url.includes('download-invoice-document')
+    ? (++calls > 2 ? { status: 401 } : { Payload: { Message: { Data: PDF } } })
+    : { Payload: { Data: period(b) === 'TD.00701' ? Array.from({ length: 5 }, () => fk(++n, 1)) : [] } });
+  U.PDF_PART_SIZE = 2;
+  await prime(ctx, U.EP.pk, { Filters: [] });
+  await assert.rejects(U.toolFakturPdf('pk'), e => e.name === 'SessionError' && /1 dari 3 bagian sudah tersimpan: FakturKeluaranPDF_.*bagian-01-dari-03/.test(e.message));
+  assert.strictEqual(downloads.length, 1);
 });
 
 test('bukti potong PDF: still works on the shared PDF code', async () => {
@@ -137,5 +157,5 @@ test('bukti potong PDF: still works on the shared PDF code', async () => {
   const msg = await U.toolBuktiPotongPdf();
   assert.match(msg, /Selesai: 1 PDF/);
   assert.strictEqual(sent[0].EbupotType, 'EBUPOTBPU');
-  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['2500AAA11 - PT KITA - 01-2025 - PT POTONG.pdf', '_DAFTAR_BUKTI_POTONG.xlsx']);
+  assert.deepStrictEqual(await zipNames(U, downloads[0]), ['2500AAA11 - PT KITA - 01-2025 - PT POTONG.pdf', '_DAFTAR_BUKTI_POTONG.xlsx', '_DAFTAR_BUKTI_POTONG_SEMUA.xlsx']);
 });

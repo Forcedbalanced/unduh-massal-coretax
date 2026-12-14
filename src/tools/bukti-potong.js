@@ -82,7 +82,6 @@
     const isHave = s => have.has(String(s.o.WithholdingSlipsNumber || '').toUpperCase());
     const skipped = L.slips.filter(isHave), todo = L.slips.filter(s => !isHave(s));
     if (!todo.length) return 'Tidak ada yang baru: semua ' + L.slips.length + ' bukti potong di periode ini sudah ada di file yang Anda pilih.\n\n' + L.summary;
-    U.checkPdfCount(todo.length);
 
     const jobs = todo.map(s => {
       const o = s.o;
@@ -99,14 +98,13 @@
       };
     });
     const root = L.tpl.url.slice(0, L.tpl.url.indexOf(U.EP.bp));
-    const D = await U.downloadPdfs(root + U.PDF_EP, L.tpl.headers, jobs, 'bukti potong');
-
-    const log = skipped.map(s => cells(s, y).concat(['', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'])).concat(D.log);
-    log.sort((a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2]));
     const who = U.identity(L.slips.map(s => s.o), 'TaxIdentificationNumber', 'Name');
-    const zn = U.fileName('BuktiPotongPDF', y, R.tag + (skipped.length ? '_baru' : ''), 'zip', who);
-    await U.saveZipWithList(zn, D.files, 'BUKTI_POTONG', COLS, log);
-    return (D.failed ? 'PERHATIAN: ' + D.failed + ' PDF gagal diunduh, lihat _DAFTAR_BUKTI_POTONG.xlsx di dalam ZIP. Jalankan lagi untuk bulan itu saja (pilih ZIP ini agar yang sudah ada dilewati).\n\n' : '') +
-      'Selesai: ' + D.files.length + ' PDF disimpan di ' + zn + (skipped.length ? '\n(' + skipped.length + ' dilewati karena sudah Anda punya)' : '') + '\n\n' + L.summary;
+    const R2 = await U.downloadPdfsToZips({
+      url: root + U.PDF_EP, headers: L.tpl.headers, jobs: jobs, label: 'bukti potong', cols: COLS, listName: 'BUKTI_POTONG',
+      skippedRows: skipped.map(s => cells(s, y).concat(['', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'])),
+      sort: (a, b) => (a[1] + a[2]).localeCompare(b[1] + b[2]),
+      zipName: part => U.fileName('BuktiPotongPDF', y, R.tag + (skipped.length ? '_baru' : '') + part, 'zip', who)
+    });
+    return U.pdfResult(R2, 'bukti potong', skipped.length) + '\n\n' + L.summary;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));

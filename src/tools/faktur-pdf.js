@@ -21,7 +21,6 @@
     const isHave = o => have.has(String(o.TaxInvoiceNumber));
     const skipped = L.all.filter(isHave), todo = L.all.filter(o => !isHave(o));
     if (!todo.length) return 'Tidak ada yang baru: semua ' + L.all.length + ' faktur di periode ini sudah ada di file yang Anda pilih.' + L.body;
-    U.checkPdfCount(todo.length);
 
     const jobs = todo.map(o => ({
       name: o.TaxInvoiceNumber + ' - ' + (o[lawanName] || '') + ' - ' + p2(U.fakturMonth(o)) + '-' + y,
@@ -39,13 +38,13 @@
       }
     }));
     const root = L.tpl.url.slice(0, L.tpl.url.indexOf(U.EP[key]));
-    const D = await U.downloadPdfs(root + PDF_EP, L.tpl.headers, jobs, L.jenis);
-
-    const log = skipped.map(o => cells(o).concat(['', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'])).concat(D.log);
-    log.sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]));
-    const zn = U.fileName(pk ? 'FakturKeluaranPDF' : 'FakturMasukanPDF', y, R.tag + (skipped.length ? '_baru' : ''), 'zip', L.who);
-    await U.saveZipWithList(zn, D.files, pk ? 'FAKTUR_KELUARAN' : 'FAKTUR_MASUKAN', COLS, log);
-    return L.head + (D.failed ? 'PERHATIAN: ' + D.failed + ' PDF gagal diunduh, lihat daftar di dalam ZIP. Jalankan lagi untuk bulan itu saja (pilih ZIP ini agar yang sudah ada dilewati).\n\n' : '') +
-      'Selesai: ' + D.files.length + ' PDF faktur disimpan di ' + zn + (skipped.length ? '\n(' + skipped.length + ' dilewati karena sudah Anda punya)' : '') + L.body;
+    const R2 = await U.downloadPdfsToZips({
+      url: root + PDF_EP, headers: L.tpl.headers, jobs: jobs, label: L.jenis, cols: COLS,
+      listName: pk ? 'FAKTUR_KELUARAN' : 'FAKTUR_MASUKAN',
+      skippedRows: skipped.map(o => cells(o).concat(['', 'SUDAH ADA', 'dilewati, PDF ini sudah Anda punya'])),
+      sort: (a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]),
+      zipName: part => U.fileName(pk ? 'FakturKeluaranPDF' : 'FakturMasukanPDF', y, R.tag + (skipped.length ? '_baru' : '') + part, 'zip', L.who)
+    });
+    return L.head + U.pdfResult(R2, 'faktur', skipped.length) + L.body;
   };
 })(globalThis.__umc || (globalThis.__umc = {}));
