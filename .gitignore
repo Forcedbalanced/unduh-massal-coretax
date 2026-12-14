@@ -6,3 +6,4 @@ coretax_capture_*.txt
 *.pdf
 .DS_Store
 node_modules/
+dist/

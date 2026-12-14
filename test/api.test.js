@@ -25,3 +25,10 @@ test('report: no taxpayer data survives the mask', () => {
   assert.match(t, /Kolom yang hilang: TaxInvoiceDate/);
   assert.doesNotMatch(t, /0123456789012345/);
 });
+
+test('feature request: a template with no taxpayer data', () => {
+  const t = U.requestText('/e-faktur/output-tax/3f2b1c4d-1111-2222-3333-444455556666');
+  assert.match(t, /Halaman Coretax yang ingin diunduh/);
+  assert.match(t, /Versi: /);
+  assert.doesNotMatch(t, /3f2b1c4d/);
+});

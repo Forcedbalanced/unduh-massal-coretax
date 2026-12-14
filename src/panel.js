@@ -151,7 +151,11 @@
       ui.capBtn.onclick = () => run('Capture', async () => U.toolCapture(), true);
       body.append(ui.capBtn);
     }
-    body.append(foot);
+    const ask = el('button', BTN + 'margin-top:10px;background:#fff;color:' + NAVY + ';border:1px solid ' + NAVY + ';font-weight:600;text-align:center',
+      'Minta fitur atau halaman baru');
+    ask.title = 'Kirim email ke ' + U.REPORT_TO + '. Tidak ada data pajak yang ikut terkirim.';
+    ask.onclick = () => U.openRequest(location.pathname);
+    body.append(ask, foot);
     panel.append(head, body);
     fab.onclick = () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; refresh(); };
     document.body.append(panel, fab);

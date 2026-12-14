@@ -33,8 +33,26 @@
     ].join('\n');
   };
 
-  U.openReport = function (text) {
-    const href = 'mailto:' + U.REPORT_TO + '?subject=' + encodeURIComponent('Laporan masalah Unduh Massal Coretax v' + U.VERSION) + '&body=' + encodeURIComponent(text);
-    const a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.click(); a.remove();
-  };
+  function mail(subject, text) {
+    const a = document.createElement('a');
+    a.href = 'mailto:' + U.REPORT_TO + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text);
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  U.openReport = text => mail('Laporan masalah Unduh Massal Coretax v' + U.VERSION, text);
+
+  /** "Minta fitur": a short template; only the version and the (masked) page path are filled in. */
+  U.requestText = (path) => [
+    'Permintaan fitur Unduh Massal Coretax',
+    '',
+    'Halaman Coretax yang ingin diunduh (mis. Daftar SPT, Pembayaran/Kode Billing, Bukti Potong yang saya buat):',
+    '',
+    'Yang ingin didapat (Excel rekap, PDF, kolom tertentu, ...):',
+    '',
+    'Untuk apa / seberapa sering dipakai:',
+    '',
+    '(Mohon jangan lampirkan data pajak, NPWP, atau tangkapan layar berisi data klien.)',
+    'Versi: ' + U.VERSION + ' | Halaman saat ini: ' + U.mask(path || '-'),
+    ''
+  ].join('\n');
+  U.openRequest = path => mail('Permintaan fitur Unduh Massal Coretax', U.requestText(path));
 })(globalThis.__umc || (globalThis.__umc = {}));
